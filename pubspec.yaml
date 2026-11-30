@@ -8,6 +8,8 @@ dependencies:
   flutter:
     sdk: flutter
   image_picker: ^1.2.4
+  pdf: ^3.13.1
+  printing: ^5.15.1
   supabase_flutter: ^2.18.3
 dev_dependencies:
   flutter_test:

@@ -6,6 +6,7 @@ import '../widgets.dart';
 import 'auth_page.dart';
 import 'home_shell.dart';
 import '../fx.dart';
+import '../receipt.dart';
 
 // ---------------------------------------------------------------------
 // Data & helper
@@ -572,6 +573,50 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         ]),
       );
 
+  bool pdfBusy = false;
+
+  Future<void> _pdf(Map o, {required bool print}) async {
+    if (pdfBusy) return;
+    setState(() => pdfBusy = true);
+    try {
+      print ? await printReceipt(context, o) : await downloadReceipt(context, o);
+    } finally {
+      if (mounted) setState(() => pdfBusy = false);
+    }
+  }
+
+  Widget _receiptCard(Map o) {
+    if (!canPrintReceipt('${o['status']}')) return const SizedBox.shrink();
+    return _card(
+      'Bukti pesanan',
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('Unduh bukti pesanan resmi dalam format PDF untuk arsip atau dicetak.', style: TextStyle(color: muted, fontSize: 13, height: 1.4)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: brand, side: const BorderSide(color: brand)),
+              onPressed: pdfBusy ? null : () => _pdf(o, print: true),
+              icon: const Icon(Icons.print_outlined, size: 18),
+              label: const Text('Cetak'),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: brand),
+              onPressed: pdfBusy ? null : () => _pdf(o, print: false),
+              icon: pdfBusy
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Unduh PDF'),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+
   Widget _banner(Map o) {
     final s = o['status'] as String;
     final c = statusColor(s);
@@ -702,6 +747,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (status == 'cancel_requested' || status == 'cancelled'))
                               _card('Alasan pembatalan', Text('${o['cancel_reason']}', style: const TextStyle(height: 1.4, fontSize: 13.5))),
                             _items(o),
+                            _receiptCard(o),
                             _timeline(o),
                           ]),
                         ),
