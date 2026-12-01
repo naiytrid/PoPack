@@ -6,6 +6,7 @@ import '../widgets.dart';
 import 'auth_page.dart';
 import 'home_shell.dart';
 import '../fx.dart';
+import 'cart_page.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final Product p;
@@ -70,8 +71,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     cart.add(p, v, qty);
     if (!mounted) return;
     if (goCart) {
-      Navigator.popUntil(context, (r) => r.isFirst);
-      HomeShell.tab.value = 2;
+      final nav = Navigator.of(context);
+      nav.popUntil((r) => r.isFirst);
+      nav.push(MaterialPageRoute(builder: (_) => const CartPage()));
     } else {
       flyToCart(imgKey.currentContext ?? context, imageUrl: p.image);
       toast(context, '${p.name}${p.hasVariants ? ' • ${v.name}' : ''} ditambahkan ke keranjang');

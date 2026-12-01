@@ -5,6 +5,7 @@ import 'pages/home_shell.dart';
 import 'pages/product_detail_page.dart';
 import 'pages/notifications_page.dart';
 import 'fx.dart';
+import 'pages/cart_page.dart';
 
 // Lebar maksimum konten di layar lebar (laptop)
 const kMaxW = 1200.0;
@@ -68,7 +69,7 @@ class AppHeader extends StatelessWidget {
                 ListenableBuilder(
                   listenable: notifs,
                   builder: (_, __) {
-                    if (sb.auth.currentUser == null) return const SizedBox.shrink();
+                    if (sb.auth.currentUser == null || !isAdmin) return const SizedBox.shrink();
                     final n = notifs.unread;
                     return IconButton(
                       tooltip: 'Notifikasi',
@@ -86,10 +87,7 @@ class AppHeader extends StatelessWidget {
                     listenable: cart,
                     builder: (_, __) => IconButton(
                       tooltip: 'Keranjang',
-                      onPressed: () {
-                        Navigator.of(context).popUntil((r) => r.isFirst);
-                        HomeShell.tab.value = 2;
-                      },
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage())),
                       icon: CartTarget(                               
                         child: Badge(
                           isLabelVisible: cart.count > 0,

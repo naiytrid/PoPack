@@ -190,8 +190,9 @@ class _BannersState extends State<_Banners> {
     (Color(0xFF111827), 'Ready stock, proses cepat', 'Cek ketersediaan stok langsung di setiap produk.', Icons.bolt_outlined),
   ];
 
-  final pc = PageController();
-  int cur = 0;
+  // Mulai dari halaman besar supaya bisa digeser maju terus tanpa balik arah
+  final pc = PageController(initialPage: _slides.length * 1000);
+  int cur = 0; // nomor slide yang tampil (0..2)
   Timer? _t;
 
   @override
@@ -199,7 +200,7 @@ class _BannersState extends State<_Banners> {
     super.initState();
     _t = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!pc.hasClients) return;
-      pc.animateToPage((cur + 1) % _slides.length, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+      pc.nextPage(duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
     });
   }
 
@@ -218,11 +219,10 @@ class _BannersState extends State<_Banners> {
           height: h,
           child: Stack(children: [
             PageView.builder(
-              controller: pc,
-              itemCount: _slides.length,
-              onPageChanged: (i) => setState(() => cur = i),
+              controller: pc, // tanpa itemCount = berputar tanpa ujung
+              onPageChanged: (i) => setState(() => cur = i % _slides.length),
               itemBuilder: (_, i) {
-                final s = _slides[i];
+                final s = _slides[i % _slides.length];
                 return Container(
                   decoration: BoxDecoration(color: s.$1, borderRadius: BorderRadius.circular(14)),
                   padding: EdgeInsets.symmetric(horizontal: wide ? 40 : 20),
@@ -253,7 +253,11 @@ class _BannersState extends State<_Banners> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (var i = 0; i < _slides.length; i++)
                   GestureDetector(
-                    onTap: () => pc.animateToPage(i, duration: const Duration(milliseconds: 350), curve: Curves.easeInOut),
+                    onTap: () {
+                      if (!pc.hasClients) return;
+                      final now = (pc.page ?? pc.initialPage.toDouble()).round();
+                      pc.animateToPage(now + (i - cur), duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
+                    },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
                       margin: const EdgeInsets.symmetric(horizontal: 3),

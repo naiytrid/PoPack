@@ -11,6 +11,7 @@ import 'admin_page.dart';
 import '../fx.dart';
 import 'package:flutter/services.dart'; 
 import 'orders_page.dart';
+import 'notifications_page.dart';
 
 class _D {
   final Widget icon, sel;
@@ -31,7 +32,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _pages = [HomePage(), ProductPage(), CartPage(), OrdersPage(), AccountPage()];
+  static const _pages = [HomePage(), ProductPage(), NotificationsPage(), OrdersPage(), AccountPage()];
   bool checked = false, isAdmin = false;
   late final StreamSubscription _sub;
 
@@ -72,22 +73,20 @@ class _HomeShellState extends State<HomeShell> {
     if (await confirmExit(context)) SystemNavigator.pop();
   }
 
-  Widget _cartIcon(bool selected) => ListenableBuilder(
-        listenable: cart,
-        builder: (_, __) => CartTarget(
-          child: Badge(
-            isLabelVisible: cart.count > 0,
-            label: Text('${cart.count}'),
-            child: Icon(selected ? Icons.shopping_basket : Icons.shopping_basket_outlined, color: selected ? brand : null),
-          ),
+  Widget _notifIcon(bool selected) => ListenableBuilder(
+        listenable: notifs,
+        builder: (_, __) => Badge(
+          isLabelVisible: notifs.unread > 0,
+          label: Text(notifs.unread > 99 ? '99+' : '${notifs.unread}'),
+          child: Icon(selected ? Icons.notifications : Icons.notifications_outlined, color: selected ? brand : null),
         ),
       );
 
   List<_D> get _custDest => [
         _d(Icons.home_outlined, Icons.home, 'Beranda'),
         _d(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Produk'),
-        _D(_cartIcon(false), _cartIcon(true), 'Keranjang'),
         _d(Icons.receipt_long_outlined, Icons.receipt_long, 'Riwayat'),
+        _D(_notifIcon(false), _notifIcon(true), 'Notifikasi'),
         _d(Icons.person_outline, Icons.person, 'Akun'),
       ];
 
@@ -115,7 +114,7 @@ class _HomeShellState extends State<HomeShell> {
   Widget _frame(bool wide, int i, ValueChanged<int> on, List<_D> d, Widget body) {
     final content = MediaQuery.removePadding(context: context, removeTop: true, child: body);
     // Header selebar layar, logo mojok kiri (sejajar dengan menu di bawahnya)
-    final header = AppHeader(isAdmin: isAdmin, showCart: !isAdmin && wide);
+    final header = AppHeader(isAdmin: isAdmin, showCart: !isAdmin);
     if (wide) {
       final row = Row(children: [
         NavigationRail(

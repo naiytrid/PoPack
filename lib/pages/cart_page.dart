@@ -33,6 +33,7 @@ class _CartPageState extends State<CartPage> {
       cart.clear();
       if (mounted) {
         toast(context, 'Pesanan terkirim, menunggu persetujuan admin');
+        Navigator.of(context).popUntil((r) => r.isFirst);
         HomeShell.tab.value = 3;
       }
     } on PostgrestException catch (e) {
@@ -247,7 +248,12 @@ class _CartPageState extends State<CartPage> {
                     builder: (_, __) {
                       if (cart.items.isEmpty) {
                         return _empty(Icons.shopping_basket_outlined, 'Keranjang masih kosong',
-                            sub: 'Tambahkan produk kemasan yang Anda butuhkan', btn: 'Lihat Produk', onTap: () => HomeShell.tab.value = 1);
+                            sub: 'Tambahkan produk kemasan yang Anda butuhkan',
+                            btn: 'Lihat Produk',
+                            onTap: () {
+                              Navigator.of(context).popUntil((r) => r.isFirst);
+                              HomeShell.tab.value = 1;
+                            });
                       }
                       final wide = MediaQuery.sizeOf(context).width >= 860;
                       if (wide) {
