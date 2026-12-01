@@ -32,7 +32,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _pages = [HomePage(), ProductPage(), NotificationsPage(), OrdersPage(), AccountPage()];
+  static const _pages = [HomePage(), ProductPage(), OrdersPage(), NotificationsPage(), AccountPage()];
   bool checked = false, isAdmin = false;
   late final StreamSubscription _sub;
 

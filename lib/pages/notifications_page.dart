@@ -50,7 +50,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (isAdmin) {
       HomeShell.adminTab.value = 1; // tab Pesanan
     } else {
-      HomeShell.tab.value = 3; // tab Akun (daftar pesanan)
+      HomeShell.tab.value = 2; // tab Akun (daftar pesanan)
     }
   }
 

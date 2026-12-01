@@ -34,7 +34,7 @@ class _CartPageState extends State<CartPage> {
       if (mounted) {
         toast(context, 'Pesanan terkirim, menunggu persetujuan admin');
         Navigator.of(context).popUntil((r) => r.isFirst);
-        HomeShell.tab.value = 3;
+        HomeShell.tab.value = 2;
       }
     } on PostgrestException catch (e) {
       if (mounted) toast(context, e.message);
