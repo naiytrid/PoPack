@@ -111,35 +111,54 @@ class _HomeShellState extends State<HomeShell> {
         },
       );
 
-  Widget _frame(bool wide, int i, ValueChanged<int> on, List<_D> d, Widget body) {
-    final content = MediaQuery.removePadding(context: context, removeTop: true, child: body);
-    // Header selebar layar, logo mojok kiri (sejajar dengan menu di bawahnya)
-    final header = AppHeader(isAdmin: isAdmin, showCart: !isAdmin);
-    if (wide) {
-      final row = Row(children: [
-        NavigationRail(
-          selectedIndex: i,
-          onDestinationSelected: on,
-          backgroundColor: Colors.white,
-          indicatorColor: const Color(0x1AE53935),
-          labelType: NavigationRailLabelType.all,
-          selectedLabelTextStyle: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12),
-          destinations: [for (final x in d) NavigationRailDestination(icon: x.icon, selectedIcon: x.sel, label: Text(x.label))],
+    Widget _frame(bool wide, int i, ValueChanged<int> on, List<_D> d, Widget body) {
+      final mq = MediaQuery.of(context);
+      // Keyboard HP terbuka: header & navbar disembunyikan, konten diberi tinggi sendiri
+      final kb = wide ? 0.0 : mq.viewInsets.bottom;
+      final keyboardUp = kb > 0;
+
+      final content = Padding(
+        padding: EdgeInsets.only(bottom: kb),
+        child: MediaQuery(
+          data: mq.copyWith(
+            padding: keyboardUp ? mq.padding : mq.padding.copyWith(top: 0),
+            viewPadding: keyboardUp ? mq.viewPadding : mq.viewPadding.copyWith(top: 0),
+            viewInsets: mq.viewInsets.copyWith(bottom: 0), // supaya Scaffold di tiap tab tidak mengurangi keyboard lagi
+          ),
+          child: body,
         ),
-        const VerticalDivider(width: 1, color: line),
-        Expanded(child: content),
-      ]);
-      return Scaffold(body: Column(children: [header, Expanded(child: row)]));
+      );
+
+      final header = keyboardUp ? const SizedBox.shrink() : AppHeader(isAdmin: isAdmin, showCart: !isAdmin);
+
+      if (wide) {
+        final row = Row(children: [
+          NavigationRail(
+            selectedIndex: i,
+            onDestinationSelected: on,
+            backgroundColor: Colors.white,
+            indicatorColor: const Color(0x1AE53935),
+            labelType: NavigationRailLabelType.all,
+            selectedLabelTextStyle: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12),
+            destinations: [for (final x in d) NavigationRailDestination(icon: x.icon, selectedIcon: x.sel, label: Text(x.label))],
+          ),
+          const VerticalDivider(width: 1, color: line),
+          Expanded(child: content),
+        ]);
+        return Scaffold(body: Column(children: [header, Expanded(child: row)]));
+      }
+      return Scaffold(
+        resizeToAvoidBottomInset: false, // keyboard diatur manual lewat Padding di atas
+        body: Column(children: [header, Expanded(child: content)]),
+        bottomNavigationBar: keyboardUp
+            ? null
+            : FxBottomNav(
+                index: i,
+                onTap: on,
+                items: [for (final x in d) FxNavItem(x.icon, x.sel, x.label)],
+              ),
+      );
     }
-    return Scaffold(
-      body: Column(children: [header, Expanded(child: content)]),
-      bottomNavigationBar: FxBottomNav(
-        index: i,
-        onTap: on,
-        items: [for (final x in d) FxNavItem(x.icon, x.sel, x.label)],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

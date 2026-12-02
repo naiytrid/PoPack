@@ -159,6 +159,7 @@ class CartItem {
   final Product p;
   final Variant v;
   int qty;
+  bool selected = true; // dicentang untuk checkout
   CartItem(this.p, this.v, this.qty);
   String get key => '${p.id}|${v.id}';
 }
@@ -211,6 +212,7 @@ class Cart extends ChangeNotifier {
           final v = pr.variants.firstWhere((x) => x.id == '${e['variant_id']}', orElse: () => pr.variants.first);
           final it = CartItem(pr, v, 0);
           it.qty = _clamp(it, (e['qty'] as num).toInt());
+          it.selected = items[it.key]?.selected ?? true;
           fresh[it.key] = it;
         }
       }
@@ -293,6 +295,7 @@ class Cart extends ChangeNotifier {
     final it = items[k] ?? CartItem(p, v, 0);
     it.qty = _clamp(it, it.qty + (qty ?? v.minOrder));
     items[k] = it;
+    it.selected = true;
     notifyListeners();
     _upsert(it);
   }
@@ -316,6 +319,36 @@ class Cart extends ChangeNotifier {
     items.clear();
     notifyListeners();
     _delAll();
+  }
+
+    // ---------- pilihan untuk checkout ----------
+  List<CartItem> get selectedItems => items.values.where((i) => i.selected).toList();
+  int get selectedCount => items.values.where((i) => i.selected).length;
+  int get selectedPcs => items.values.where((i) => i.selected).fold<int>(0, (a, i) => a + i.qty);
+  num get selectedTotal => items.values.where((i) => i.selected).fold<num>(0, (a, i) => a + i.v.priceFor(i.qty) * i.qty);
+  bool get allSelected => items.isNotEmpty && items.values.every((i) => i.selected);
+
+  void toggle(CartItem i) {
+    i.selected = !i.selected;
+    notifyListeners();
+  }
+
+  void selectAll(bool v) {
+    for (final i in items.values) {
+      i.selected = v;
+    }
+    notifyListeners();
+  }
+
+  /// Hapus beberapa item sekaligus (setelah checkout atau tombol Hapus)
+  void removeMany(List<CartItem> list) {
+    for (final i in list) {
+      items.remove(i.key);
+    }
+    notifyListeners();
+    for (final i in list) {
+      _del(i.p.id, i.v.id);
+    }
   }
 
   /// Jumlah baris di keranjang (untuk badge)

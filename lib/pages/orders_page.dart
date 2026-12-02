@@ -318,7 +318,10 @@ class _OrdersPageState extends State<OrdersPage> {
           label: Text(label),
           selected: sel,
           showCheckmark: false,
-          onSelected: (_) => onTap(),
+          onSelected: (_) {
+            FocusManager.instance.primaryFocus?.unfocus(); // tutup keyboard
+            onTap();
+          },
           backgroundColor: Colors.white,
           selectedColor: brand,
           side: BorderSide(color: sel ? brand : line),

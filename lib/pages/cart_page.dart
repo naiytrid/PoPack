@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
+import '../fx.dart';
 import 'auth_page.dart';
 import 'home_shell.dart';
-import '../fx.dart';
 
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
@@ -15,32 +15,49 @@ class CartPage extends StatefulWidget {
 class _CartPageState extends State<CartPage> {
   bool busy = false;
 
+  /// Kirim HANYA produk yang dicentang. Yang tidak dicentang tetap di keranjang.
   Future<void> send() async {
+    final sel = cart.selectedItems;
+    if (sel.isEmpty) {
+      toast(context, 'Pilih minimal satu produk');
+      return;
+    }
     final ok = await confirmAction(
       context,
       title: 'Yakin kirim pesanan?',
-      message: 'Stok langsung dikurangi untuk pesanan ini. Pesanan masih bisa dibatalkan sebelum diproses.',
+      message: '${sel.length} produk (${nf(cart.selectedPcs)} pcs) akan dikirim. Stok langsung dikurangi untuk pesanan ini.',
       confirmText: 'Kirim',
     );
     if (!ok || !mounted) return;
     setState(() => busy = true);
     try {
       await sb.rpc('place_order', params: {
-        'items': cart.items.values
-            .map((i) => {'product_id': i.p.id, 'variant_id': i.v.id.isEmpty ? null : i.v.id, 'qty': i.qty})
-            .toList(),
+        'items': sel.map((i) => {'product_id': i.p.id, 'variant_id': i.v.id.isEmpty ? null : i.v.id, 'qty': i.qty}).toList(),
       });
-      cart.clear();
+      cart.removeMany(sel);
       if (mounted) {
         toast(context, 'Pesanan terkirim, menunggu persetujuan admin');
         Navigator.of(context).popUntil((r) => r.isFirst);
-        HomeShell.tab.value = 2;
+        HomeShell.tab.value = 2; // tab Riwayat
       }
     } on PostgrestException catch (e) {
       if (mounted) toast(context, e.message);
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<void> _deleteSelected() async {
+    final sel = cart.selectedItems;
+    if (sel.isEmpty) return;
+    final ok = await confirmAction(
+      context,
+      title: 'Hapus ${sel.length} produk?',
+      message: 'Produk yang dicentang akan dihapus dari keranjang.',
+      confirmText: 'Hapus',
+      danger: true,
+    );
+    if (ok) cart.removeMany(sel);
   }
 
   Future<void> _editQty(CartItem i) async {
@@ -93,7 +110,7 @@ class _CartPageState extends State<CartPage> {
         ]),
       );
 
-    Widget _stepper(CartItem i) => Container(
+  Widget _stepper(CartItem i) => Container(
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(visualDensity: VisualDensity.compact, iconSize: 18, icon: const Icon(Icons.remove), onPressed: i.qty > i.v.minOrder ? () => cart.dec(i) : null),
@@ -114,6 +131,15 @@ class _CartPageState extends State<CartPage> {
         ]),
       );
 
+  Widget _check(bool value, VoidCallback onTap) => Checkbox(
+        value: value,
+        onChanged: (_) => onTap(),
+        activeColor: brand,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      );
+
   Widget _item(CartItem i) => Dismissible(
         key: ValueKey(i.key),
         direction: DismissDirection.endToStart,
@@ -126,9 +152,11 @@ class _CartPageState extends State<CartPage> {
             child: const Icon(Icons.delete_outline, color: Colors.white)),
         child: Container(
           margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(4, 12, 12, 12),
           decoration: cardDeco(14),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SizedBox(height: 82, child: Center(child: _check(i.selected, () => cart.toggle(i)))),
+            const SizedBox(width: 2),
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Container(
@@ -169,13 +197,32 @@ class _CartPageState extends State<CartPage> {
         ),
       );
 
+  /// Baris "Pilih semua" + tombol hapus yang dicentang
+  Widget _selectBar() => Container(
+        margin: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+        padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+        decoration: cardDeco(14),
+        child: Row(children: [
+          _check(cart.allSelected, () => cart.selectAll(!cart.allSelected)),
+          const SizedBox(width: 4),
+          Expanded(child: Text('Pilih semua (${cart.count})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
+          if (cart.selectedCount > 0)
+            TextButton.icon(
+              onPressed: _deleteSelected,
+              icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+              label: Text('Hapus (${cart.selectedCount})', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700, fontSize: 13)),
+            ),
+        ]),
+      );
+
   Widget _sendBtn() => FilledButton(
         style: FilledButton.styleFrom(
             backgroundColor: brand, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-        onPressed: busy ? null : send,
+        onPressed: (busy || cart.selectedCount == 0) ? null : send,
         child: busy
             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-            : const Text('Kirim Pesanan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            : Text(cart.selectedCount == 0 ? 'Pilih produk dulu' : 'Kirim Pesanan (${cart.selectedCount})',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
       );
 
   Widget _row(String l, String v) => Padding(
@@ -193,12 +240,12 @@ class _CartPageState extends State<CartPage> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Text('Ringkasan pesanan', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 14),
-          _row('Jenis produk', '${cart.count}'),
-          _row('Jumlah barang', '${nf(cart.pcs)} pcs'),
+          _row('Produk dipilih', '${cart.selectedCount} dari ${cart.count}'),
+          _row('Jumlah barang', '${nf(cart.selectedPcs)} pcs'),
           const Divider(height: 24, color: line),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             const Text('Total', style: TextStyle(fontWeight: FontWeight.w700)),
-            Text(rp(cart.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: brand)),
+            Text(rp(cart.selectedTotal), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: brand)),
           ]),
           const SizedBox(height: 16),
           _sendBtn(),
@@ -219,8 +266,8 @@ class _CartPageState extends State<CartPage> {
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Total (${nf(cart.pcs)} pcs)', style: const TextStyle(color: muted)),
-              Text(rp(cart.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: brand)),
+              Text('Total (${nf(cart.selectedPcs)} pcs)', style: const TextStyle(color: muted)),
+              Text(rp(cart.selectedTotal), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: brand)),
             ]),
             const SizedBox(height: 12),
             _sendBtn(),
@@ -229,8 +276,13 @@ class _CartPageState extends State<CartPage> {
       );
 
   Widget _list() => ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
+        _selectBar(),
         for (final i in cart.items.values) _item(i),
-        const Padding(padding: EdgeInsets.all(12), child: Center(child: Text('Geser ke kiri untuk menghapus • ketuk angka untuk mengetik jumlah', style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center))),
+        const Padding(
+            padding: EdgeInsets.all(12),
+            child: Center(
+                child: Text('Centang produk yang mau dipesan • geser ke kiri untuk menghapus • ketuk angka untuk mengetik jumlah',
+                    style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center))),
       ]);
 
   @override
