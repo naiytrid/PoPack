@@ -121,15 +121,15 @@ class _HomeShellState extends State<HomeShell> {
         padding: EdgeInsets.only(bottom: kb),
         child: MediaQuery(
           data: mq.copyWith(
-            padding: keyboardUp ? mq.padding : mq.padding.copyWith(top: 0),
-            viewPadding: keyboardUp ? mq.viewPadding : mq.viewPadding.copyWith(top: 0),
+            padding: mq.padding.copyWith(top: 0),
+            viewPadding: mq.viewPadding.copyWith(top: 0),
             viewInsets: mq.viewInsets.copyWith(bottom: 0), // supaya Scaffold di tiap tab tidak mengurangi keyboard lagi
           ),
           child: body,
         ),
       );
 
-      final header = keyboardUp ? const SizedBox.shrink() : AppHeader(isAdmin: isAdmin, showCart: !isAdmin);
+      final header = AppHeader(isAdmin: isAdmin, showCart: !isAdmin);
 
       if (wide) {
         final row = Row(children: [
