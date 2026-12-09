@@ -159,7 +159,7 @@ class CartItem {
   final Product p;
   final Variant v;
   int qty;
-  bool selected = true; // dicentang untuk checkout
+  bool selected = false; // dicentang untuk checkout
   CartItem(this.p, this.v, this.qty);
   String get key => '${p.id}|${v.id}';
 }
@@ -212,7 +212,7 @@ class Cart extends ChangeNotifier {
           final v = pr.variants.firstWhere((x) => x.id == '${e['variant_id']}', orElse: () => pr.variants.first);
           final it = CartItem(pr, v, 0);
           it.qty = _clamp(it, (e['qty'] as num).toInt());
-          it.selected = items[it.key]?.selected ?? true;
+          it.selected = items[it.key]?.selected ?? false;
           fresh[it.key] = it;
         }
       }
@@ -295,7 +295,6 @@ class Cart extends ChangeNotifier {
     final it = items[k] ?? CartItem(p, v, 0);
     it.qty = _clamp(it, it.qty + (qty ?? v.minOrder));
     items[k] = it;
-    it.selected = true;
     notifyListeners();
     _upsert(it);
   }
