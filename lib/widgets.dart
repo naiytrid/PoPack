@@ -6,6 +6,7 @@ import 'pages/product_detail_page.dart';
 import 'pages/notifications_page.dart';
 import 'fx.dart';
 import 'pages/cart_page.dart';
+import 'payment.dart';
 
 // Lebar maksimum konten di layar lebar (laptop)
 const kMaxW = 1200.0;
@@ -332,10 +333,10 @@ class StatusPill extends StatelessWidget {
 }
 
 IconData _statusIcon(String s) => switch (s) {
-      'approved' => Icons.check_circle_outline,
+      'approved' => Icons.payments_outlined,
       'pending' => Icons.hourglass_top_rounded,
-      'processing' => Icons.autorenew_rounded,   
-      'completed' => Icons.verified_outlined,   
+      'processing' => Icons.autorenew_rounded,
+      'completed' => Icons.task_alt,
       'cancel_requested' => Icons.undo_rounded,
       'cancelled' => Icons.cancel_outlined,
       _ => Icons.block_outlined,
@@ -345,7 +346,8 @@ class OrderCard extends StatelessWidget {
   final Map o;
   final List<Widget> actions;
   final bool admin;
-  const OrderCard({super.key, required this.o, this.actions = const [], this.admin = false});
+  final Widget? primary;
+  const OrderCard({super.key, required this.o, this.actions = const [], this.admin = false, this.primary});
 
   String _itemName(Map i) {
     final name = '${i['products']?['name'] ?? '-'}';
@@ -439,10 +441,48 @@ class OrderCard extends StatelessWidget {
             Text(rp(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: ink)),
           ]),
         ),
+        if (s == 'approved') _PaymentNote(o: o, admin: admin),
+        if (primary != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+            child: SizedBox(width: double.infinity, child: primary),
+          ),
         if (actions.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-            child: Align(alignment: Alignment.centerRight, child: Wrap(spacing: 4, children: actions)),
+            padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
+            child: Align(alignment: Alignment.centerRight, child: Wrap(spacing: 4, alignment: WrapAlignment.end, children: actions)),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Info pembayaran untuk pesanan berstatus "Dipesan".
+class _PaymentNote extends StatelessWidget {
+  final Map o;
+  final bool admin;
+  const _PaymentNote({required this.o, required this.admin});
+
+  @override
+  Widget build(BuildContext context) {
+    final String? path = o['payment_proof_path'] as String?;
+    final has = path != null && path.isNotEmpty;
+    final text = admin
+        ? (has ? 'Bukti pembayaran sudah diunggah.' : 'Menunggu pelanggan mengunggah bukti.')
+        : (has ? 'Bukti terkirim, menunggu dikonfirmasi admin.' : 'Pesanan disetujui. Silakan bayar lalu unggah bukti pembayaran.');
+    final color = has ? navy : const Color(0xFFEA580C);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(color: color.withAlpha(24), borderRadius: BorderRadius.circular(10)),
+      child: Row(children: [
+        Icon(has ? Icons.receipt_long_outlined : Icons.info_outline, size: 18, color: color),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.3))),
+        if (has)
+          TextButton(
+            onPressed: () => showProofDialog(context, path),
+            child: const Text('Lihat bukti', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
       ]),
     );

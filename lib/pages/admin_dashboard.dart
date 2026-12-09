@@ -151,7 +151,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             final todo = orders.where((o) => const ['pending', 'approved', 'cancel_requested'].contains(o['status'])).length;
             num revenue = 0;
             for (final o in orders) {
-              if (const ['approved', 'processing', 'completed'].contains(o['status'])) revenue += _total(o);
+              if (o['status'] == 'processing' || o['status'] == 'completed') revenue += _total(o);
             }
             final active = prods.where((p) => p['is_active'] == true).length;
             final customers = users.where((u) => u['role'] != 'admin').length;

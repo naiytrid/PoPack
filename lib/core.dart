@@ -47,10 +47,10 @@ const statusLabel = {
   'rejected': 'Ditolak',
 };
 Color statusColor(String s) => switch (s) {
-      'pending' => const Color(0xFFF59E0B),
       'approved' => const Color(0xFF2563EB),
-      'processing' => const Color(0xFF7C3AED),
-      'completed' => const Color(0xFF16A34A),
+      'processing' => const Color(0xFF16A34A),
+      'completed' => const Color(0xFF15803D),
+      'pending' => const Color(0xFFF59E0B),
       'cancel_requested' => const Color(0xFFEA580C),
       _ => const Color(0xFFDC2626),
     };

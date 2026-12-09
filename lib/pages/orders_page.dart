@@ -7,12 +7,13 @@ import 'auth_page.dart';
 import 'home_shell.dart';
 import '../fx.dart';
 import '../receipt.dart';
+import '../payment.dart';
 
 // ---------------------------------------------------------------------
 // Data & helper
 // ---------------------------------------------------------------------
 
-const _select = 'id,status,created_at,cancel_reason,'
+const _select = 'id,status,created_at,cancel_reason,payment_proof_path,'
     'order_items(qty,price,variant_name,products(name,image_url,product_images(url,position))),'
     'order_status_log(status,note,created_at)';
 
@@ -86,7 +87,7 @@ IconData _icon(String s) => switch (s) {
 
 const _hint = {
   'pending': 'Menunggu pesanan Anda ditinjau. Pembatalan perlu persetujuan admin.',
-  'approved': 'Pesanan sudah disetujui. Pembatalan perlu persetujuan admin.',
+  'approved': 'Pesanan disetujui. Silakan bayar lalu unggah bukti pembayaran. Pembatalan perlu persetujuan admin.',
   'processing': 'Pesanan sedang diproses dan tidak bisa dibatalkan.',
   'completed': 'Pesanan sudah selesai.',
   'cancel_requested': 'Pengajuan pembatalan menunggu persetujuan admin.',
@@ -150,6 +151,12 @@ Future<bool> cancelOrder(BuildContext context, Map o) async {
     return false;
   }
 }
+
+Future<void> pickAndUploadProof(BuildContext context, Map o) async {
+  await uploadPaymentProof(context, '${o['id']}');
+}
+
+bool _needsProof(Map o) => o['status'] == 'approved';
 
 class _ReasonSheet extends StatefulWidget {
   final bool direct;
@@ -312,6 +319,11 @@ class _OrdersPageState extends State<OrdersPage> {
     _reload();
   }
 
+  Future<void> _upload(Map o) async {
+    await uploadPaymentProof(context, '${o['id']}');
+    _reload();
+  }
+
   Widget _chip(String label, bool sel, VoidCallback onTap) => Padding(
         padding: const EdgeInsets.only(right: 6),
         child: ChoiceChip(
@@ -400,7 +412,7 @@ class _OrdersPageState extends State<OrdersPage> {
                                   itemCount: rows.length,
                                   itemBuilder: (_, i) => FadeSlideInTile(
                                     index: i,
-                                    child: _OrderTile(o: rows[i], onOpen: () => _open(rows[i]), onCancel: () => _cancel(rows[i])),
+                                    child: _OrderTile(o: rows[i], onOpen: () => _open(rows[i]), onCancel: () => _cancel(rows[i]), onUpload: () => _upload(rows[i])),
                                   ),
                                 ),
                         ),
@@ -449,8 +461,8 @@ class _Thumb extends StatelessWidget {
 
 class _OrderTile extends StatelessWidget {
   final Map o;
-  final VoidCallback onOpen, onCancel;
-  const _OrderTile({required this.o, required this.onOpen, required this.onCancel});
+  final VoidCallback onOpen, onCancel, onUpload;
+  const _OrderTile({required this.o, required this.onOpen, required this.onCancel, required this.onUpload});
 
   @override
   Widget build(BuildContext context) {
@@ -517,6 +529,12 @@ class _OrderTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                if (_needsProof(o))
+                  TextButton(
+                    onPressed: onUpload,
+                    child: Text(o['payment_proof_path'] == null ? 'Unggah Bukti' : 'Ganti Bukti',
+                        style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
+                  ),
                 if (_canCancel(s))
                   TextButton(onPressed: onCancel, child: const Text('Ajukan Batal', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
                 TextButton(onPressed: onOpen, child: const Text('Lihat Detail', style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
@@ -613,6 +631,46 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.download_outlined, size: 18),
               label: const Text('Unduh PDF'),
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
+
+  Widget _paymentCard(Map o) {
+    if (o['status'] != 'approved') return const SizedBox.shrink();
+    final String? path = o['payment_proof_path'] as String?;
+    final has = path != null && path.isNotEmpty;
+    return _card(
+      'Pembayaran',
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(
+          has
+              ? 'Bukti terkirim, menunggu dikonfirmasi admin. Kamu bisa mengganti bukti kalau ada kesalahan.'
+              : 'Silakan lakukan pembayaran, lalu unggah foto bukti pembayaran.',
+          style: const TextStyle(color: muted, fontSize: 13, height: 1.4),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          if (has) ...[
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: navy),
+                onPressed: () => showProofDialog(context, path),
+                child: const Text('Lihat bukti'),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: brand),
+              onPressed: () async {
+                await uploadPaymentProof(context, '${o['id']}');
+                _reload();
+              },
+              child: Text(has ? 'Ganti bukti' : 'Unggah bukti'),
             ),
           ),
         ]),
@@ -750,6 +808,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (status == 'cancel_requested' || status == 'cancelled'))
                               _card('Alasan pembatalan', Text('${o['cancel_reason']}', style: const TextStyle(height: 1.4, fontSize: 13.5))),
                             _items(o),
+                            _paymentCard(o),
                             _receiptCard(o),
                             _timeline(o),
                           ]),

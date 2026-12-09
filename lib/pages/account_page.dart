@@ -5,6 +5,7 @@ import '../core.dart';
 import '../widgets.dart';
 import 'auth_page.dart';
 import 'edit_profile_page.dart';
+import '../payment.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});

@@ -51,13 +51,13 @@ class _AdminPageState extends State<AdminPage> {
         return await sb.from('profiles').select().order('created_at', ascending: false);
       case 'report':
         return await sb
-            .from('orders')
-            .select('created_at,order_items(qty,price,products(name))')
-            .inFilter('status', ['approved', 'processing', 'completed']);   // <-- diubah
+          .from('orders')
+          .select('created_at,order_items(qty,price,products(name))')
+          .inFilter('status', ['processing', 'completed']);   // <-- diubah
       default:
         return await sb
             .from('orders')
-            .select('id,status,created_at,cancel_reason,profiles(full_name,company),order_items(qty,price,variant_name,products(name))')   // <-- tambah cancel_reason
+            .select('id,status,created_at,payment_proof_path,profiles(full_name,company),order_items(qty,price,variant_name,products(name))')
             .order('created_at', ascending: false);
     }
   }
@@ -150,41 +150,51 @@ class _AdminPageState extends State<AdminPage> {
 
   // ================= PESANAN =================
   List<Widget> _acts(Map o) {
-    final code = '${o['id']}'.substring(0, 8).toUpperCase();
-    Widget b(String t, String s, {required String ask, String? msg, Color? c, bool danger = false}) => TextButton(
-          onPressed: () async {
-            final ok = await confirmAction(
-              context,
-              title: ask,
-              message: 'Pesanan #$code${msg == null ? '' : '\n$msg'}',
-              confirmText: t,
-              danger: danger,
-            );
-            if (!ok || !mounted) return;
-            await _run(() async => await sb.rpc('admin_set_order_status', params: {'oid': o['id'], 'new_status': s}));
-          },
-          child: Text(t, style: TextStyle(color: danger ? Colors.red : c, fontWeight: FontWeight.w700)),
+    Widget b(String t, VoidCallback? onTap, [Color? c]) => TextButton(
+          onPressed: onTap,
+          child: Text(t, style: TextStyle(color: onTap == null ? null : c, fontWeight: FontWeight.w700)),
+        );
+    Widget st(String t, String s, [Color? c]) =>
+        b(t, () => _run(() async => await sb.rpc('admin_set_order_status', params: {'oid': o['id'], 'new_status': s})), c);
+
+    switch (o['status']) {
+      case 'pending':
+        return [st('Tolak', 'rejected', Colors.red)];
+      case 'approved':
+        {
+          final p = o['payment_proof_path'];
+          final hasProof = p is String && p.isNotEmpty;
+          return [
+            if (hasProof)
+              b('Tolak Bukti', () => _run(() async => await sb.rpc('admin_reject_payment_proof', params: {'oid': o['id']})), const Color(0xFFEA580C)),
+            st('Batalkan', 'cancelled', Colors.red),
+          ];
+        }
+      case 'cancel_requested':
+        return [st('Tolak Batal', 'reject_cancel'), st('Setujui Batal', 'cancelled', Colors.red)];
+      default:
+        return [];
+    }
+  }
+
+  Widget? _primary(Map o) {
+    final p = o['payment_proof_path'];
+    final hasProof = p is String && p.isNotEmpty;
+    FilledButton big(String t, String s, bool enabled) => FilledButton(
+          style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A), minimumSize: const Size.fromHeight(44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+          onPressed: enabled ? () => _run(() async => await sb.rpc('admin_set_order_status', params: {'oid': o['id'], 'new_status': s})) : null,
+          child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
         );
     switch (o['status']) {
       case 'pending':
-        return [
-          b('Tolak', 'rejected', ask: 'Yakin tolak pesanan?', msg: 'Stok akan dikembalikan.', danger: true),
-          b('Setujui', 'approved', ask: 'Yakin setujui pesanan?', msg: 'Status menjadi Dipesan.', c: Colors.green),
-        ];
-      case 'cancel_requested':
-        return [
-          b('Tolak Batal', 'reject_cancel', ask: 'Yakin tolak pengajuan batal?', msg: 'Pesanan tetap berjalan dan pembeli diberi tahu.'),
-          b('Setujui Batal', 'cancelled', ask: 'Yakin setujui pembatalan?', msg: 'Pesanan dibatalkan dan stok dikembalikan.', danger: true),
-        ];
+        return big('Setujui', 'approved', true);
       case 'approved':
-        return [
-          b('Batalkan', 'cancelled', ask: 'Yakin batalkan pesanan?', msg: 'Pesanan dibatalkan dan stok dikembalikan.', danger: true),
-          b('Proses', 'processing', ask: 'Yakin proses pesanan?', msg: 'Setelah diproses, pesanan tidak bisa dibatalkan lagi.', c: Colors.blue),
-        ];
+        return big('Konfirmasi & Proses', 'processing', hasProof);
       case 'processing':
-        return [b('Selesaikan', 'completed', ask: 'Yakin tandai selesai?', c: Colors.green)];
+        return big('Selesaikan', 'completed', true);
       default:
-        return [];
+        return null;
     }
   }
 
@@ -208,7 +218,7 @@ class _AdminPageState extends State<AdminPage> {
             return '${w?['full_name'] ?? ''} ${w?['company'] ?? ''}'.toLowerCase().contains(q);
           }).toList();
           if (rows.isEmpty) return _empty('Tidak ada pesanan');
-          return ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [for (final o in rows) OrderCard(o: o, admin: true, actions: _acts(o))]);
+          return ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [for (final o in rows) OrderCard(o: o, admin: true, actions: _acts(o), primary: _primary(o))]);
         },
       );
 
