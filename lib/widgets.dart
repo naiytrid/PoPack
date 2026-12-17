@@ -52,7 +52,7 @@ class AppHeader extends StatelessWidget {
               padding: EdgeInsets.only(left: showBack ? 4 : (wide ? 24 : 16), right: 12),
               child: Row(children: [
                 if (showBack) ...[
-                  IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Kembali', onPressed: () => Navigator.maybePop(context)),
+                  IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back', onPressed: () => Navigator.maybePop(context)),
                   const SizedBox(width: 4),
                 ],
                 Image.asset('assets/images/logo.png', height: 36),
@@ -73,7 +73,7 @@ class AppHeader extends StatelessWidget {
                     if (sb.auth.currentUser == null || !isAdmin) return const SizedBox.shrink();
                     final n = notifs.unread;
                     return IconButton(
-                      tooltip: 'Notifikasi',
+                      tooltip: 'Notifications',
                       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())),
                       icon: Badge(
                         isLabelVisible: n > 0,
@@ -87,7 +87,7 @@ class AppHeader extends StatelessWidget {
                   ListenableBuilder(
                     listenable: cart,
                     builder: (_, __) => IconButton(
-                      tooltip: 'Keranjang',
+                      tooltip: 'Cart',
                       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage())),
                       icon: CartTarget(                               
                         child: Badge(
@@ -112,7 +112,7 @@ class SearchBox extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final String hint;
-  const SearchBox({super.key, required this.controller, required this.onChanged, this.hint = 'Cari produk kemasan...'});
+  const SearchBox({super.key, required this.controller, required this.onChanged, this.hint = 'Search packaging products...'});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -235,7 +235,7 @@ class ProductCard extends StatelessWidget {
     cart.add(p, v);
     if (!c.mounted) return;
     flyToCart(c, imageUrl: p.image); // bola terbang ke keranjang
-    toast(c, '${p.name} ditambahkan ke keranjang');
+    toast(c, '${p.name} added to cart');
   }
 
   @override
@@ -262,14 +262,14 @@ class ProductCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: const Color(0xFFEA580C), borderRadius: BorderRadius.circular(20)),
-                      child: Text('Sisa ${p.stock}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                      child: Text('${p.stock} left', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 if (!p.ready)
                   Container(
                     color: const Color(0x80000000),
                     alignment: Alignment.center,
-                    child: const Text('Stok Habis', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                    child: const Text('Out of Stock', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
                 Positioned(top: 6, right: 6, child: FavButton(p, size: 17)),
               ]),
@@ -320,14 +320,17 @@ class ProductCard extends StatelessWidget {
 
 class StatusPill extends StatelessWidget {
   final String status;
-  const StatusPill(this.status, {super.key});
+  final bool admin;
+  final bool proofUploaded; // admin view: an 'approved' order with a proof is ready to be verified
+  const StatusPill(this.status, {super.key, this.admin = false, this.proofUploaded = false});
   @override
   Widget build(BuildContext context) {
     final c = statusColor(status);
+    final text = (admin && status == 'approved' && proofUploaded) ? 'Payment proof received' : statusText(status, admin: admin);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: c.withAlpha(30), borderRadius: BorderRadius.circular(20)),
-      child: Text(statusLabel[status] ?? status, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Text(text, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -347,7 +350,8 @@ class OrderCard extends StatelessWidget {
   final List<Widget> actions;
   final bool admin;
   final Widget? primary;
-  const OrderCard({super.key, required this.o, this.actions = const [], this.admin = false, this.primary});
+  final VoidCallback? onTap;
+  const OrderCard({super.key, required this.o, this.actions = const [], this.admin = false, this.primary, this.onTap});
 
   String _itemName(Map i) {
     final name = '${i['products']?['name'] ?? '-'}';
@@ -358,21 +362,21 @@ class OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = o['order_items'] as List;
-    num total = 0;
-    for (final i in items) {
-      total += (i['qty'] as num) * (i['price'] as num);
-    }
+    final total = grandTotal(o);
     final s = o['status'] as String;
     final c = statusColor(s);
-    final id = '${o['id']}';
-    final code = (id.length >= 8 ? id.substring(0, 8) : id).toUpperCase();
+    final code = orderCode(o);
     final who = o['profiles'];
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       clipBehavior: Clip.antiAlias,
       decoration: cardDeco(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Material(
+        color: Colors.white,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.all(14),
           child: Row(children: [
@@ -384,13 +388,13 @@ class OrderCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Pesanan #$code', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                Text('Order #$code', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(DateTime.parse(o['created_at']).toLocal().toString().substring(0, 16), style: const TextStyle(color: muted, fontSize: 12.5)),
               ]),
             ),
             const SizedBox(width: 8),
-            StatusPill(s),
+            StatusPill(s, admin: admin, proofUploaded: hasProof(o)),
           ]),
         ),
         if (admin && who != null)
@@ -405,13 +409,22 @@ class OrderCard extends StatelessWidget {
               ),
             ]),
           ),
-        // ===== blok baru: alasan pembatalan =====
+        if (admin)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+            child: Row(children: [
+              Icon(isDelivery(o) ? Icons.local_shipping_outlined : Icons.store_mall_directory_outlined, size: 16, color: muted),
+              const SizedBox(width: 6),
+              Expanded(child: Text(deliveryLabel(o), style: const TextStyle(color: muted, fontSize: 12.5))),
+            ]),
+          ),
+        // ===== cancellation reason =====
         if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (s == 'cancel_requested' || s == 'cancelled'))
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Text('Alasan: ${o['cancel_reason']}', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
+            child: Text('Reason: ${o['cancel_reason']}', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
           ),
-        // ========================================
+        // ===============================
         const Divider(height: 1, color: line),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
@@ -437,7 +450,7 @@ class OrderCard extends StatelessWidget {
           color: bg,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('Total (${items.length} produk)', style: const TextStyle(color: muted, fontSize: 13)),
+            Text(shippingPending(o) ? 'Subtotal (shipping pending)' : 'Total (${items.length} product(s))', style: const TextStyle(color: muted, fontSize: 13)),
             Text(rp(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: ink)),
           ]),
         ),
@@ -452,12 +465,14 @@ class OrderCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 2, 8, 6),
             child: Align(alignment: Alignment.centerRight, child: Wrap(spacing: 4, alignment: WrapAlignment.end, children: actions)),
           ),
-      ]),
+          ]),
+        ),
+      ),
     );
   }
 }
 
-/// Info pembayaran untuk pesanan berstatus "Dipesan".
+/// Payment info for orders in the "Ordered" state.
 class _PaymentNote extends StatelessWidget {
   final Map o;
   final bool admin;
@@ -466,10 +481,10 @@ class _PaymentNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? path = o['payment_proof_path'] as String?;
-    final has = path != null && path.isNotEmpty;
+    final has = hasProof(o) && path != null && path.isNotEmpty;
     final text = admin
-        ? (has ? 'Bukti pembayaran sudah diunggah.' : 'Menunggu pelanggan mengunggah bukti.')
-        : (has ? 'Bukti terkirim, menunggu dikonfirmasi admin.' : 'Pesanan disetujui. Silakan bayar lalu unggah bukti pembayaran.');
+        ? (has ? 'Payment proof uploaded. Verify it, then confirm & process.' : 'Waiting for the customer to upload the payment proof.')
+        : (has ? 'Proof sent, waiting for admin confirmation.' : 'Order approved. Please pay, then upload your payment proof.');
     final color = has ? navy : const Color(0xFFEA580C);
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
@@ -482,7 +497,7 @@ class _PaymentNote extends StatelessWidget {
         if (has)
           TextButton(
             onPressed: () => showProofDialog(context, path),
-            child: const Text('Lihat bukti', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text('View proof', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
       ]),
     );

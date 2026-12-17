@@ -30,10 +30,10 @@ class _AuthPageState extends State<AuthPage> {
 
   String _msg(String m) {
     final s = m.toLowerCase();
-    if (s.contains('invalid login')) return 'Email atau password salah';
-    if (s.contains('already registered')) return 'Email sudah terdaftar, silakan masuk';
-    if (s.contains('rate limit')) return 'Terlalu banyak percobaan, coba lagi nanti';
-    if (s.contains('password')) return 'Password minimal 8 karakter';
+    if (s.contains('invalid login')) return 'Wrong email or password';
+    if (s.contains('already registered')) return 'This email is already registered, please sign in';
+    if (s.contains('rate limit')) return 'Too many attempts, please try again later';
+    if (s.contains('password')) return 'Password must be at least 8 characters';
     return m;
   }
 
@@ -52,10 +52,10 @@ class _AuthPageState extends State<AuthPage> {
         });
         if (!mounted) return;
         if (res.session != null) {
-          toast(context, 'Pendaftaran berhasil, selamat datang!');
+          toast(context, 'Registration successful, welcome!');
           Navigator.pop(context);
         } else {
-          toast(context, 'Pendaftaran berhasil. Silakan masuk.');
+          toast(context, 'Registration successful. Please sign in.');
           setState(() => login = true);
         }
       }
@@ -77,7 +77,7 @@ class _AuthPageState extends State<AuthPage> {
         controller: c,
         obscureText: pw && hide,
         keyboardType: k,
-        validator: v ?? (x) => (x == null || x.trim().isEmpty) ? '$label wajib diisi' : null,
+        validator: v ?? (x) => (x == null || x.trim().isEmpty) ? '$label is required' : null,
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: Icon(icon, size: 20),
@@ -142,33 +142,33 @@ class _AuthPageState extends State<AuthPage> {
                     key: form,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
-                        _tab('Masuk', login, () => setState(() => login = true)),
-                        _tab('Daftar', !login, () => setState(() => login = false)),
+                        _tab('Sign In', login, () => setState(() => login = true)),
+                        _tab('Sign Up', !login, () => setState(() => login = false)),
                       ]),
                       const SizedBox(height: 22),
-                      Text(login ? 'Selamat datang kembali' : 'Buat akun baru',
+                      Text(login ? 'Welcome back' : 'Create a new account',
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ink)),
                       const SizedBox(height: 4),
                       Text(
                           login
-                              ? 'Masuk untuk memesan kemasan dan memantau status pesanan Anda.'
-                              : 'Daftarkan perusahaan Anda untuk mulai memesan kemasan.',
+                              ? 'Sign in to order packaging and track your order status.'
+                              : 'Register your company to start ordering packaging.',
                           style: const TextStyle(color: muted, height: 1.4, fontSize: 13.5)),
                       const SizedBox(height: 20),
                       if (!login) ...[
-                        _field(name, 'Nama lengkap', Icons.person_outline),
-                        _field(company, 'Perusahaan', Icons.business_outlined),
+                        _field(name, 'Full name', Icons.person_outline),
+                        _field(company, 'Company', Icons.business_outlined),
                         _field(phone, 'No. HP', Icons.phone_outlined, k: TextInputType.phone),
                       ],
                       _field(email, 'Email', Icons.mail_outline, k: TextInputType.emailAddress, v: (x) {
                         final t = x?.trim() ?? '';
-                        if (t.isEmpty) return 'Email wajib diisi';
-                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Format email tidak valid';
+                        if (t.isEmpty) return 'Email is required';
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Invalid email format';
                         return null;
                       }),
-                      _field(pass, login ? 'Password' : 'Password (minimal 8 karakter)', Icons.lock_outline, pw: true, v: (x) {
-                        if (x == null || x.isEmpty) return 'Password wajib diisi';
-                        if (x.length < 8) return 'Password minimal 8 karakter';
+                      _field(pass, login ? 'Password' : 'Password (minimum 8 characters)', Icons.lock_outline, pw: true, v: (x) {
+                        if (x == null || x.isEmpty) return 'Password is required';
+                        if (x.length < 8) return 'Password must be at least 8 characters';
                         return null;
                       }),
                       const SizedBox(height: 4),
@@ -180,15 +180,15 @@ class _AuthPageState extends State<AuthPage> {
                         onPressed: busy ? null : submit,
                         child: busy
                             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                            : Text(login ? 'Masuk' : 'Daftar', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                            : Text(login ? 'Sign In' : 'Sign Up', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(height: 16),
                       Center(
                         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                          Text(login ? 'Belum punya akun? ' : 'Sudah punya akun? ', style: const TextStyle(color: muted, fontSize: 13.5)),
+                          Text(login ? 'Don\'t have an account? ' : 'Already have an account? ', style: const TextStyle(color: muted, fontSize: 13.5)),
                           GestureDetector(
                             onTap: () => setState(() => login = !login),
-                            child: Text(login ? 'Daftar' : 'Masuk', style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            child: Text(login ? 'Sign Up' : 'Sign In', style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 13.5)),
                           ),
                         ]),
                       ),
@@ -199,7 +199,7 @@ class _AuthPageState extends State<AuthPage> {
                 const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.lock_outline, size: 14, color: muted),
                   SizedBox(width: 6),
-                  Text('Data Anda tersimpan dengan aman', style: TextStyle(color: muted, fontSize: 12.5)),
+                  Text('Your data is stored securely', style: TextStyle(color: muted, fontSize: 12.5)),
                 ]),
               ]),
             ),

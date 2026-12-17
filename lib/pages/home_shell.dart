@@ -83,20 +83,20 @@ class _HomeShellState extends State<HomeShell> {
       );
 
   List<_D> get _custDest => [
-        _d(Icons.home_outlined, Icons.home, 'Beranda'),
-        _d(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Produk'),
-        _d(Icons.receipt_long_outlined, Icons.receipt_long, 'Riwayat'),
-        _D(_notifIcon(false), _notifIcon(true), 'Notifikasi'),
-        _d(Icons.person_outline, Icons.person, 'Akun'),
+        _d(Icons.home_outlined, Icons.home, 'Home'),
+        _d(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Products'),
+        _d(Icons.receipt_long_outlined, Icons.receipt_long, 'History'),
+        _D(_notifIcon(false), _notifIcon(true), 'Notifications'),
+        _d(Icons.person_outline, Icons.person, 'Account'),
       ];
 
   static final _adminDest = [
     _d(Icons.dashboard_outlined, Icons.dashboard, 'Dashboard'),
-    _d(Icons.receipt_long_outlined, Icons.receipt_long, 'Pesanan'),
-    _d(Icons.inventory_2_outlined, Icons.inventory_2, 'Produk'),
-    _d(Icons.people_outline, Icons.people, 'Pengguna'),
-    _d(Icons.bar_chart_outlined, Icons.bar_chart, 'Laporan'),
-    _d(Icons.person_outline, Icons.person, 'Akun'),
+    _d(Icons.receipt_long_outlined, Icons.receipt_long, 'Orders'),
+    _d(Icons.inventory_2_outlined, Icons.inventory_2, 'Products'),
+    _d(Icons.people_outline, Icons.people, 'Users'),
+    _d(Icons.bar_chart_outlined, Icons.bar_chart, 'Report'),
+    _d(Icons.person_outline, Icons.person, 'Account'),
   ];
 
   Widget _adminBody(int i) => KeyedSubtree(

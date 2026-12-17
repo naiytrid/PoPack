@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-// GANTI dengan punya lu (Supabase > Project Settings > API Keys). Pakai publishable/anon key, BUKAN secret/service_role.
+// Replace with your own (Supabase > Project Settings > API Keys). Use the publishable/anon key, NOT the secret/service_role key.
 const supabaseUrl = 'https://kjklvkahyombnarcjhuk.supabase.co';
 const supabaseAnonKey = 'sb_publishable_6m1Jm7ZegYeFHBe5YByohg_lKn9syPI';
 
@@ -24,7 +24,7 @@ BoxDecoration cardDeco([double r = 12]) =>
 const headerGradient = LinearGradient(colors: [brand, brandDark], begin: Alignment.topLeft, end: Alignment.bottomRight);
 const imgGradient = LinearGradient(colors: [Color(0xFFFFC53D), Color(0xFFF9A825)], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
-/// Angka dengan titik ribuan: 5000 -> 5.000
+/// Number with thousands dots: 5000 -> 5.000
 String nf(num n) {
   final s = n.round().toString();
   final b = StringBuffer();
@@ -37,15 +37,30 @@ String nf(num n) {
 
 String rp(num n) => 'IDR ${nf(n)}';
 
+/// Wording shown to customers.
 const statusLabel = {
-  'pending': 'Diajukan',
-  'approved': 'Dipesan',
-  'processing': 'Diproses',
-  'completed': 'Selesai',
-  'cancel_requested': 'Menunggu persetujuan batal',
-  'cancelled': 'Dibatalkan',
-  'rejected': 'Ditolak',
+  'pending': 'Submitted',
+  'approved': 'Ordered',
+  'processing': 'Processing',
+  'completed': 'Completed',
+  'cancel_requested': 'Cancellation pending',
+  'cancelled': 'Cancelled',
+  'rejected': 'Rejected',
 };
+
+/// Wording shown to admins.
+const adminStatusLabel = {
+  'pending': 'Awaiting approval',
+  'approved': 'Awaiting payment proof',
+  'processing': 'Processing',
+  'completed': 'Completed',
+  'cancel_requested': 'Cancellation requested',
+  'cancelled': 'Cancelled',
+  'rejected': 'Rejected',
+};
+
+String statusText(String s, {bool admin = false}) => (admin ? adminStatusLabel : statusLabel)[s] ?? s;
+
 Color statusColor(String s) => switch (s) {
       'approved' => const Color(0xFF2563EB),
       'processing' => const Color(0xFF16A34A),
@@ -74,6 +89,45 @@ Future<Map<String, dynamic>?> myProfile() async {
   if (u == null) return null;
   return await sb.from('profiles').select().eq('id', u.id).maybeSingle();
 }
+
+// ================= ORDER HELPERS =================
+
+String orderCode(Map o) {
+  final id = '${o['id']}';
+  return (id.length >= 8 ? id.substring(0, 8) : id).toUpperCase();
+}
+
+/// Sum of all products (without shipping).
+num itemsTotal(Map o) {
+  num t = 0;
+  for (final i in (o['order_items'] as List? ?? const [])) {
+    t += (i['qty'] as num) * (i['price'] as num);
+  }
+  return t;
+}
+
+bool isDelivery(Map o) => o['delivery_method'] == 'delivery';
+
+/// Shipping fee (0 until the admin approves the order).
+num? shippingFeeOf(Map o) => (o['shipping_fee'] as num?) ?? 0;
+
+/// A delivery order still waiting for the admin to set the shipping fee.
+bool shippingPending(Map o) => isDelivery(o) && o['status'] == 'pending';
+
+/// Products + shipping. This is the amount the customer pays.
+num grandTotal(Map o) => itemsTotal(o) + (shippingFeeOf(o) ?? 0);
+
+/// True while a payment proof is waiting for the admin (a rejected proof does not count).
+bool hasProof(Map o) => o['payment_status'] == 'uploaded';
+
+String deliveryLabel(Map o) => isDelivery(o) ? 'Delivery by company fleet' : 'Pickup at PT Compotec';
+
+String profileAddress(Map? p) => p == null ? '' : '${p['address'] ?? ''}'.trim();
+
+/// A delivery address just needs to be filled in.
+bool hasDeliveryAddress(Map? p) => profileAddress(p).isNotEmpty;
+
+String fmtKm(num? v) => v == null ? '-' : '${(v * 10).round() / 10} km';
 
 // ================= PRODUK =================
 

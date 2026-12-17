@@ -88,9 +88,9 @@ class _ProductPageState extends State<ProductPage> {
           onSelected: (v) => setState(() => sort = v),
           itemBuilder: (_) => [
             _opt('new', 'Terbaru'),
-            _opt('low', 'Harga terendah ke tertinggi'),
-            _opt('high', 'Harga tertinggi ke terendah'),
-            _opt('name', 'Nama A–Z'),
+            _opt('low', 'Price: low to high'),
+            _opt('high', 'Price: high to low'),
+            _opt('name', 'Name A–Z'),
           ],
         ),
       );
@@ -106,7 +106,7 @@ class _ProductPageState extends State<ProductPage> {
             ),
             const SizedBox(width: 10),
             Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ink))),
-            Text('$count produk', style: const TextStyle(color: muted, fontSize: 12.5)),
+            Text('$count product(s)', style: const TextStyle(color: muted, fontSize: 12.5)),
           ]),
         ),
       );
@@ -117,14 +117,14 @@ class _ProductPageState extends State<ProductPage> {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text('${list.length} produk', style: const TextStyle(color: muted, fontSize: 13)),
+          child: Text('${list.length} product(s)', style: const TextStyle(color: muted, fontSize: 13)),
         ),
       ),
     ];
     if (list.isEmpty) {
       out.add(const SliverFillRemaining(
         hasScrollBody: false,
-        child: EmptyState(Icons.search_off, 'Produk tidak ditemukan', sub: 'Coba kata kunci atau kategori lain'),
+        child: EmptyState(Icons.search_off, 'No products found', sub: 'Try another keyword or category'),
       ));
       return out;
     }
@@ -154,7 +154,7 @@ class _ProductPageState extends State<ProductPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.title ?? 'Produk')),
+        appBar: AppBar(title: Text(widget.title ?? 'Products')),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -175,7 +175,7 @@ class _ProductPageState extends State<ProductPage> {
                   builder: (_, s) {
                     final l = s.data ?? [];
                     return ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-                      _chip('Semua', cat == null, () => setState(() => cat = null)),
+                      _chip('All', cat == null, () => setState(() => cat = null)),
                       for (final c in l) _chip(c['name'], cat == c['id'], () => setState(() => cat = c['id'])),
                     ]);
                   },
@@ -187,7 +187,7 @@ class _ProductPageState extends State<ProductPage> {
                   builder: (_, __) => FutureBuilder<List<Product>>(
                     future: fut,
                     builder: (_, s) {
-                      if (s.hasError) return Center(child: Text('Gagal memuat: ${s.error}'));
+                      if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
                       if (!s.hasData) return const Center(child: CircularProgressIndicator());
                       final list = _apply(s.data!);
                       return FutureBuilder<List>(

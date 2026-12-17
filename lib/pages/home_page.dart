@@ -109,15 +109,15 @@ class _HomePageState extends State<HomePage> {
   Widget _gridBody() => FutureBuilder<List<Product>>(
         future: prods,
         builder: (_, s) {
-          if (s.hasError) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Gagal memuat: ${s.error}'))));
+          if (s.hasError) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Failed to load: ${s.error}'))));
           if (!s.hasData) return const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())));
           final all = s.data!;
           final list = _searching ? favFirst(all.where((p) => matchProduct(p, q)).toList()) : favFirst(all).take(30).toList();
           if (list.isEmpty) {
             return SliverToBoxAdapter(
               child: _searching
-                  ? EmptyState(Icons.search_off, 'Produk "${q.trim()}" tidak ditemukan', sub: 'Coba kata kunci lain atau lebih singkat')
-                  : const EmptyState(Icons.inventory_2_outlined, 'Belum ada produk'),
+                  ? EmptyState(Icons.search_off, 'No product found for "${q.trim()}"', sub: 'Try a different or shorter keyword')
+                  : const EmptyState(Icons.inventory_2_outlined, 'No products yet'),
             );
           }
           return SliverPadding(
@@ -142,11 +142,11 @@ class _HomePageState extends State<HomePage> {
                   _searchBar(),
                   if (!_searching) ...[
                     const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 0), child: _Banners())),
-                    _title('Kategori'),
+                    _title('Categories'),
                     SliverToBoxAdapter(child: _catList()),
-                    _title('Produk Terbaru'),
+                    _title('Latest Products'),
                   ] else
-                    _title('Hasil untuk “${q.trim()}”'),
+                    _title('Results for “${q.trim()}”'),
                   _grid(),
                   if (!_searching)
                     SliverToBoxAdapter(
@@ -160,7 +160,7 @@ class _HomePageState extends State<HomePage> {
                                 minimumSize: const Size(220, 46),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                             onPressed: () => HomeShell.tab.value = 1,
-                            child: const Text('Lihat Semua Produk', style: TextStyle(fontWeight: FontWeight.w700)),
+                            child: const Text('View All Products', style: TextStyle(fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ),
@@ -185,9 +185,9 @@ class _Banners extends StatefulWidget {
 class _BannersState extends State<_Banners> {
   // Ubah teks/warna banner di sini
   static const _slides = [
-    (brand, 'Kemasan berkualitas untuk bisnis Anda', 'Pesan langsung dan pantau status pesanan dari aplikasi.', Icons.local_shipping_outlined),
-    (navy, 'Beragam kategori kemasan', 'Pharma, medical, cosmetic, food, dan banyak lagi.', Icons.inventory_2_outlined),
-    (Color(0xFF111827), 'Ready stock, proses cepat', 'Cek ketersediaan stok langsung di setiap produk.', Icons.bolt_outlined),
+    (brand, 'Quality packaging for your business', 'Order directly and track your order status in the app.', Icons.local_shipping_outlined),
+    (navy, 'A wide range of packaging categories', 'Pharma, medical, cosmetic, food, and more.', Icons.inventory_2_outlined),
+    (Color(0xFF111827), 'Ready stock, fast processing', 'Check stock availability right on each product.', Icons.bolt_outlined),
   ];
 
   // Mulai dari halaman besar supaya bisa digeser maju terus tanpa balik arah

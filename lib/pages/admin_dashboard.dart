@@ -89,7 +89,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       );
 
   Widget _recent(List orders) {
-    if (orders.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('Belum ada pesanan', style: TextStyle(color: muted))));
+    if (orders.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('No orders yet', style: TextStyle(color: muted))));
     return Column(children: [
       for (var k = 0; k < orders.length && k < 5; k++) ...[
         if (k > 0) const Divider(height: 1, color: line),
@@ -117,7 +117,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _low(List low) {
-    if (low.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('Semua stok aman', style: TextStyle(color: muted))));
+    if (low.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('All stock levels are fine', style: TextStyle(color: muted))));
     return Column(children: [
       for (var k = 0; k < low.length; k++) ...[
         if (k > 0) const Divider(height: 1, color: line),
@@ -131,7 +131,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Text('Min. order ${nf(low[k]['min'])} pcs', style: const TextStyle(color: muted, fontSize: 12)),
               ]),
             ),
-            Text(low[k]['stock'] == 0 ? 'Habis' : 'Sisa ${nf(low[k]['stock'])}',
+            Text(low[k]['stock'] == 0 ? 'Out' : '${nf(low[k]['stock'])} left',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: low[k]['stock'] == 0 ? Colors.red : const Color(0xFFEA580C))),
           ]),
         ),
@@ -184,14 +184,14 @@ for (final p in prods) {
                     final cols = c.maxWidth >= 700 ? 4 : 2;
                     final cw = (c.maxWidth - 32 - 12 * (cols - 1)) / cols;
                     final wide = c.maxWidth >= 800;
-                    final recent = _panel('Pesanan terbaru', _recent(orders), action: 'Lihat semua', goTo: 1);
-                    final lowP = _panel('Stok menipis', _low(low.take(6).toList()), action: 'Tambah stok', goTo: 2);
+                    final recent = _panel('Latest orders', _recent(orders), action: 'View all', goTo: 1);
+                    final lowP = _panel('Low stock', _low(low.take(6).toList()), action: 'Add stock', goTo: 2);
                     return ListView(padding: const EdgeInsets.all(16), children: [
                       Wrap(spacing: 12, runSpacing: 12, children: [
-                        _stat(cw, Icons.pending_actions_outlined, 'Perlu tindakan', '$todo', 1, accent: todo > 0),
-                        _stat(cw, Icons.payments_outlined, 'Total penjualan', rp(revenue), 4),
-                        _stat(cw, Icons.inventory_2_outlined, 'Produk aktif', '$active', 2),
-                        _stat(cw, Icons.people_outline, 'Pelanggan', '$customers', 3),
+                        _stat(cw, Icons.pending_actions_outlined, 'Needs action', '$todo', 1, accent: todo > 0),
+                        _stat(cw, Icons.payments_outlined, 'Total sales', rp(revenue), 4),
+                        _stat(cw, Icons.inventory_2_outlined, 'Active products', '$active', 2),
+                        _stat(cw, Icons.people_outline, 'Customers', '$customers', 3),
                       ]),
                       const SizedBox(height: 16),
                       if (wide)

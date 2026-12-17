@@ -37,10 +37,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final d = DateTime.tryParse(iso ?? '')?.toLocal();
     if (d == null) return '';
     final s = DateTime.now().difference(d);
-    if (s.inMinutes < 1) return 'Baru saja';
-    if (s.inMinutes < 60) return '${s.inMinutes} menit lalu';
-    if (s.inHours < 24) return '${s.inHours} jam lalu';
-    if (s.inDays < 7) return '${s.inDays} hari lalu';
+    if (s.inMinutes < 1) return 'Just now';
+    if (s.inMinutes < 60) return '${s.inMinutes} min ago';
+    if (s.inHours < 24) return '${s.inHours} h ago';
+    if (s.inDays < 7) return '${s.inDays} d ago';
     return d.toString().substring(0, 10);
   }
 
@@ -93,14 +93,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Notifikasi'),
+          title: const Text('Notifications'),
           centerTitle: false,
           actions: [
             ListenableBuilder(
               listenable: notifs,
               builder: (_, __) => TextButton(
                 onPressed: notifs.unread == 0 ? null : notifs.markAllRead,
-                child: const Text('Tandai semua dibaca', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: const Text('Mark all as read', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
             const SizedBox(width: 8),
@@ -115,7 +115,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               builder: (_, __) {
                 final l = notifs.items;
                 if (l.isEmpty) {
-                  return const EmptyState(Icons.notifications_none, 'Belum ada notifikasi', sub: 'Info pesanan akan muncul di sini');
+                  return const EmptyState(Icons.notifications_none, 'No notifications yet', sub: 'Order updates will appear here');
                 }
                 return RefreshIndicator(
                   onRefresh: notifs.load,

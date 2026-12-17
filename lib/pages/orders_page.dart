@@ -1,29 +1,31 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../config.dart';
 import '../core.dart';
 import '../widgets.dart';
 import 'auth_page.dart';
 import 'home_shell.dart';
 import '../fx.dart';
 import '../receipt.dart';
+import '../invoice.dart';
 import '../payment.dart';
 
 // ---------------------------------------------------------------------
 // Data & helper
 // ---------------------------------------------------------------------
 
-const _select = 'id,status,created_at,cancel_reason,payment_proof_path,'
+const _select = 'id,status,created_at,cancel_reason,payment_proof_path,payment_status,payment_note,delivery_method,ship_address,shipping_fee,'
     'order_items(qty,price,variant_name,products(name,image_url,product_images(url,position))),'
     'order_status_log(status,note,created_at)';
 
 const _filters = <(String, String)>[
-  ('all', 'Semua'),
-  ('pending', 'Diajukan'),
-  ('approved', 'Dipesan'),
-  ('processing', 'Diproses'),
-  ('completed', 'Selesai'),
-  ('cancel', 'Batal / Ditolak'),
+  ('all', 'All'),
+  ('pending', 'Submitted'),
+  ('approved', 'Ordered'),
+  ('processing', 'Processing'),
+  ('completed', 'Completed'),
+  ('cancel', 'Cancelled / Rejected'),
 ];
 
 bool _match(String f, String s) => switch (f) {
@@ -32,26 +34,18 @@ bool _match(String f, String s) => switch (f) {
       _ => s == f,
     };
 
-/// Diajukan & Dipesan boleh dibatalkan. Diproses ke atas tidak.
-bool _canCancel(String s) => s == 'pending' || s == 'approved';
+/// Customers can cancel while the order is Submitted, or Ordered but not yet paid
+/// (no payment proof uploaded). Once the proof is uploaded or the order is processing, it cannot be cancelled.
+bool _canCancel(Map o) => o['status'] == 'pending' || (o['status'] == 'approved' && !hasProof(o));
 
-String _code(Map o) {
-  final id = '${o['id']}';
-  return (id.length >= 8 ? id.substring(0, 8) : id).toUpperCase();
-}
+String _code(Map o) => orderCode(o);
 
 String _fmt(dynamic iso) {
   final d = DateTime.tryParse('$iso')?.toLocal();
   return d == null ? '' : d.toString().substring(0, 16);
 }
 
-num _totalOf(Map o) {
-  num t = 0;
-  for (final i in (o['order_items'] as List)) {
-    t += (i['qty'] as num) * (i['price'] as num);
-  }
-  return t;
-}
+num _totalOf(Map o) => grandTotal(o);
 
 String _nameOf(Map i) {
   final name = '${i['products']?['name'] ?? '-'}';
@@ -86,38 +80,38 @@ IconData _icon(String s) => switch (s) {
     };
 
 const _hint = {
-  'pending': 'Menunggu pesanan Anda ditinjau. Pembatalan perlu persetujuan admin.',
-  'approved': 'Pesanan disetujui. Silakan bayar lalu unggah bukti pembayaran. Pembatalan perlu persetujuan admin.',
-  'processing': 'Pesanan sedang diproses dan tidak bisa dibatalkan.',
-  'completed': 'Pesanan sudah selesai.',
-  'cancel_requested': 'Pengajuan pembatalan menunggu persetujuan admin.',
-  'cancelled': 'Pesanan ini sudah dibatalkan.',
-  'rejected': 'Pesanan ditolak oleh admin.',
+  'pending': 'Waiting for our admin to review your order and confirm the shipping fee. You can still cancel.',
+  'approved': 'Your order is approved. Please pay the total shown below, then upload your payment proof. You can still cancel until you upload the proof.',
+  'processing': 'Your order is being processed and can no longer be cancelled.',
+  'completed': 'Your order is completed.',
+  'cancel_requested': 'Your cancellation request is waiting for admin approval.',
+  'cancelled': 'This order has been cancelled.',
+  'rejected': 'This order was rejected by the admin.',
 };
 
 const _stepLabel = {
-  'pending': 'Pesanan diajukan',
-  'approved': 'Pesanan dipesan (disetujui admin)',
-  'processing': 'Pesanan diproses',
-  'completed': 'Pesanan selesai',
-  'cancel_requested': 'Pembatalan diajukan',
-  'cancelled': 'Pesanan dibatalkan',
-  'rejected': 'Pesanan ditolak',
-  'cancel_rejected': 'Pembatalan ditolak admin',
+  'pending': 'Order submitted',
+  'approved': 'Order approved, awaiting payment',
+  'processing': 'Order processing',
+  'completed': 'Order completed',
+  'cancel_requested': 'Cancellation requested',
+  'cancelled': 'Order cancelled',
+  'rejected': 'Order rejected',
+  'cancel_rejected': 'Cancellation rejected by admin',
 };
 
 // ---------------------------------------------------------------------
-// Alasan pembatalan (konteks pemesanan grosir ke pabrik)
+// Cancellation reasons (wholesale ordering from the factory)
 // ---------------------------------------------------------------------
 
 const _reasons = [
-  'Salah memilih produk atau jenis',
-  'Jumlah pesanan perlu diubah',
-  'Anggaran / persetujuan pembelian internal belum disetujui',
-  'Kebutuhan produksi atau proyek ditunda / dibatalkan',
-  'Spesifikasi (ukuran / bahan) tidak sesuai kebutuhan',
-  'Pesanan ganda',
-  'Lainnya',
+  'Chose the wrong product or type',
+  'The quantity needs to be changed',
+  'Internal budget / purchase approval not granted yet',
+  'Production or project postponed / cancelled',
+  'Specification (size / material) does not fit our needs',
+  'Duplicate order',
+  'Other',
 ];
 
 Future<String?> askCancelReason(BuildContext context, {required bool direct}) => showModalBottomSheet<String>(
@@ -129,22 +123,22 @@ Future<String?> askCancelReason(BuildContext context, {required bool direct}) =>
       builder: (_) => _ReasonSheet(direct: direct),
     );
 
-/// Pesanan Diajukan -> langsung batal. Pesanan Dipesan -> diajukan ke admin.
+/// The cancellation is sent to the admin for approval.
 Future<bool> cancelOrder(BuildContext context, Map o) async {
   const direct = false;
   final reason = await askCancelReason(context, direct: direct);
   if (reason == null || !context.mounted) return false;
   final ok = await confirmAction(
     context,
-    title: direct ? 'Yakin batalkan pesanan?' : 'Yakin ajukan pembatalan?',
-    message: direct ? 'Pesanan langsung dibatalkan dan stok dikembalikan.' : 'Pengajuan dikirim ke admin untuk disetujui.',
-    confirmText: direct ? 'Ya, batalkan' : 'Ya, ajukan',
+    title: direct ? 'Cancel this order?' : 'Request cancellation?',
+    message: direct ? 'The order is cancelled right away and the stock is returned.' : 'Your request will be sent to the admin for approval.',
+    confirmText: direct ? 'Yes, cancel' : 'Yes, request',
     danger: true,
   );
   if (!ok || !context.mounted) return false;
   try {
     await sb.rpc('request_cancel', params: {'oid': o['id'], 'reason': reason});
-    if (context.mounted) toast(context, direct ? 'Pesanan dibatalkan' : 'Pengajuan batal dikirim, menunggu persetujuan admin');
+    if (context.mounted) toast(context, direct ? 'Order cancelled' : 'Cancellation request sent, waiting for admin approval');
     return true;
   } on PostgrestException catch (e) {
     if (context.mounted) toast(context, e.message);
@@ -156,7 +150,7 @@ Future<void> pickAndUploadProof(BuildContext context, Map o) async {
   await uploadPaymentProof(context, '${o['id']}');
 }
 
-bool _needsProof(Map o) => o['status'] == 'approved';
+bool _needsProof(Map o) => o['status'] == 'approved' && !shippingPending(o);
 
 class _ReasonSheet extends StatefulWidget {
   final bool direct;
@@ -178,16 +172,16 @@ class _ReasonSheetState extends State<_ReasonSheet> {
 
   void _submit() {
     if (sel == null) {
-      setState(() => err = 'Pilih salah satu alasan');
+      setState(() => err = 'Choose one reason');
       return;
     }
-    if (sel == 'Lainnya') {
+    if (sel == 'Other') {
       final t = other.text.trim();
       if (t.length < 5) {
-        setState(() => err = 'Tulis alasan Anda (minimal 5 karakter)');
+        setState(() => err = 'Write your reason (at least 5 characters)');
         return;
       }
-      Navigator.pop(context, 'Lainnya: $t');
+      Navigator.pop(context, 'Other: $t');
       return;
     }
     Navigator.pop(context, sel);
@@ -223,15 +217,15 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text(widget.direct ? 'Batalkan pesanan?' : 'Ajukan pembatalan', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(widget.direct ? 'Cancel this order?' : 'Request cancellation', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(
-                widget.direct ? 'Pilih alasan pembatalan. Pesanan langsung dibatalkan.' : 'Pilih alasan pembatalan. Admin akan meninjau pengajuan Anda.',
+                widget.direct ? 'Choose a reason. The order is cancelled right away.' : 'Choose a reason. An admin will review your request.',
                 style: const TextStyle(color: muted, fontSize: 13, height: 1.35),
               ),
               const SizedBox(height: 10),
               for (final r in _reasons) _tile(r),
-              if (sel == 'Lainnya')
+              if (sel == 'Other')
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: TextField(
@@ -240,7 +234,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
                     maxLines: 3,
                     maxLength: 200,
                     decoration: InputDecoration(
-                      hintText: 'Tulis alasan Anda...',
+                      hintText: 'Write your reason...',
                       filled: true,
                       fillColor: bg,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -250,13 +244,13 @@ class _ReasonSheetState extends State<_ReasonSheet> {
               if (err != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(err!, style: const TextStyle(color: Colors.red, fontSize: 12.5))),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: const Text('Kembali'))),
+                Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: const Text('Back'))),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: Colors.red, minimumSize: const Size.fromHeight(48)),
                     onPressed: _submit,
-                    child: Text(widget.direct ? 'Batalkan Pesanan' : 'Kirim Pengajuan'),
+                    child: Text(widget.direct ? 'Cancel Order' : 'Send Request'),
                   ),
                 ),
               ]),
@@ -349,12 +343,12 @@ class _OrdersPageState extends State<OrdersPage> {
               decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: cardShadow),
               child: const Icon(Icons.receipt_long_outlined, size: 52, color: brand)),
           const SizedBox(height: 16),
-          const Text('Masuk untuk melihat riwayat pesanan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const Text('Sign in to see your order history', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: brand, minimumSize: const Size(220, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthPage())),
-            child: const Text('Masuk / Daftar'),
+            child: const Text('Sign In / Sign Up'),
           ),
         ]),
       );
@@ -363,13 +357,13 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget build(BuildContext context) {
     final logged = sb.auth.currentUser != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Pesanan'), centerTitle: false, automaticallyImplyLeading: false),
+      appBar: AppBar(title: const Text('Order History'), centerTitle: false, automaticallyImplyLeading: false),
       body: !logged
           ? _login()
           : FutureBuilder<List>(
               future: fut,
               builder: (_, s) {
-                if (s.hasError) return Center(child: Text('Gagal memuat: ${s.error}'));
+                if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
                 if (!s.hasData) return const Center(child: CircularProgressIndicator());
                 final all = s.data!;
                 final rows = all.where((o) => _match(flt, o['status'])).toList();
@@ -395,14 +389,14 @@ class _OrdersPageState extends State<OrdersPage> {
                           child: rows.isEmpty
                               ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
                                   const SizedBox(height: 60),
-                                  EmptyState(Icons.receipt_long_outlined, flt == 'all' ? 'Belum ada pesanan' : 'Tidak ada pesanan di status ini',
-                                      sub: flt == 'all' ? 'Pesanan Anda akan muncul di sini' : null),
+                                  EmptyState(Icons.receipt_long_outlined, flt == 'all' ? 'No orders yet' : 'No orders with this status',
+                                      sub: flt == 'all' ? 'Your orders will appear here' : null),
                                   if (flt == 'all')
                                     Center(
                                       child: OutlinedButton(
                                         style: OutlinedButton.styleFrom(foregroundColor: brand, side: const BorderSide(color: brand)),
                                         onPressed: () => HomeShell.tab.value = 1,
-                                        child: const Text('Lihat Produk'),
+                                        child: const Text('Browse Products'),
                                       ),
                                     ),
                                 ])
@@ -426,7 +420,7 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 }
 
-/// Muncul pelan saat daftar dibuka.
+/// Fades in gently when the list opens.
 class FadeSlideInTile extends StatelessWidget {
   final Widget child;
   final int index;
@@ -490,7 +484,7 @@ class _OrderTile extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Pesanan #${_code(o)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    Text('Order #${_code(o)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                     Text(_fmt(o['created_at']), style: const TextStyle(color: muted, fontSize: 12)),
                   ]),
                 ),
@@ -512,7 +506,7 @@ class _OrderTile extends StatelessWidget {
                       if (items.length > 1)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('+${items.length - 1} produk lainnya', style: const TextStyle(color: navy, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          child: Text('+${items.length - 1} more product(s)', style: const TextStyle(color: navy, fontSize: 12.5, fontWeight: FontWeight.w600)),
                         ),
                     ]),
                   ),
@@ -522,7 +516,7 @@ class _OrderTile extends StatelessWidget {
               color: bg,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('Total (${items.length} produk)', style: const TextStyle(color: muted, fontSize: 13)),
+                Text(shippingPending(o) ? 'Subtotal (shipping pending)' : 'Total (${items.length} product(s))', style: const TextStyle(color: muted, fontSize: 13)),
                 Text(rp(_totalOf(o)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ]),
             ),
@@ -532,12 +526,12 @@ class _OrderTile extends StatelessWidget {
                 if (_needsProof(o))
                   TextButton(
                     onPressed: onUpload,
-                    child: Text(o['payment_proof_path'] == null ? 'Unggah Bukti' : 'Ganti Bukti',
+                    child: Text(hasProof(o) ? 'Replace Proof' : 'Upload Proof',
                         style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
                   ),
-                if (_canCancel(s))
-                  TextButton(onPressed: onCancel, child: const Text('Ajukan Batal', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
-                TextButton(onPressed: onOpen, child: const Text('Lihat Detail', style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
+                if (_canCancel(o))
+                  TextButton(onPressed: onCancel, child: const Text('Request Cancel', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
+                TextButton(onPressed: onOpen, child: const Text('View Details', style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
               ]),
             ),
           ]),
@@ -548,7 +542,7 @@ class _OrderTile extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------
-// Halaman detail pesanan (lini masa + tombol batal)
+// Order detail page (timeline + cancel button)
 // ---------------------------------------------------------------------
 
 class OrderDetailPage extends StatefulWidget {
@@ -606,49 +600,113 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
   }
 
+  Widget _docRow(String title, String sub, {required VoidCallback onPrint, required VoidCallback onDownload}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 2),
+          Text(sub, style: const TextStyle(color: muted, fontSize: 12.5, height: 1.4)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), foregroundColor: brand, side: const BorderSide(color: brand)),
+                onPressed: pdfBusy ? null : onPrint,
+                icon: const Icon(Icons.print_outlined, size: 18),
+                label: const Text('Print'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44), backgroundColor: brand),
+                onPressed: pdfBusy ? null : onDownload,
+                icon: pdfBusy
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.download_outlined, size: 18),
+                label: const Text('Download PDF'),
+              ),
+            ),
+          ]),
+        ],
+      );
+
+  Future<void> _invoice(Map o, {required bool print}) async {
+    if (pdfBusy) return;
+    setState(() => pdfBusy = true);
+    try {
+      final id = '${o['id']}';
+      print ? await printInvoice(context, id) : await downloadInvoice(context, id);
+    } finally {
+      if (mounted) setState(() => pdfBusy = false);
+    }
+  }
+
   Widget _receiptCard(Map o) {
-    if (!canPrintReceipt('${o['status']}')) return const SizedBox.shrink();
+    final st = '${o['status']}';
+    if (!canInvoice(st) && !canPrintReceipt(st)) return const SizedBox.shrink();
     return _card(
-      'Bukti pesanan',
+      'Documents',
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Unduh bukti pesanan resmi dalam format PDF untuk arsip atau dicetak.', style: TextStyle(color: muted, fontSize: 13, height: 1.4)),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: brand, side: const BorderSide(color: brand)),
-              onPressed: pdfBusy ? null : () => _pdf(o, print: true),
-              icon: const Icon(Icons.print_outlined, size: 18),
-              label: const Text('Cetak'),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: brand),
-              onPressed: pdfBusy ? null : () => _pdf(o, print: false),
-              icon: pdfBusy
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.download_outlined, size: 18),
-              label: const Text('Unduh PDF'),
-            ),
-          ),
-        ]),
+        if (canInvoice(st))
+          _docRow('Invoice', 'Invoice with the final total, including shipping, and payment instructions.',
+              onPrint: () => _invoice(o, print: true), onDownload: () => _invoice(o, print: false)),
+        if (canInvoice(st) && canPrintReceipt(st)) const Divider(height: 28, color: line),
+        if (canPrintReceipt(st))
+          _docRow('Order receipt', 'Official proof of your approved order, for your records.',
+              onPrint: () => _pdf(o, print: true), onDownload: () => _pdf(o, print: false)),
       ]),
     );
   }
 
+  Widget _bankLine(String k, String v) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 120, child: Text(k, style: const TextStyle(color: muted, fontSize: 13))),
+          Expanded(child: Text(v.isEmpty ? '-' : v, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+        ]),
+      );
+
   Widget _paymentCard(Map o) {
     if (o['status'] != 'approved') return const SizedBox.shrink();
     final String? path = o['payment_proof_path'] as String?;
-    final has = path != null && path.isNotEmpty;
+    final has = hasProof(o) && path != null && path.isNotEmpty;
+    final rejected = o['payment_status'] == 'rejected';
     return _card(
-      'Pembayaran',
+      'Payment',
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: brand.withAlpha(14), borderRadius: BorderRadius.circular(10)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('Amount to transfer', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(rp(grandTotal(o)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: brand)),
+          ]),
+        ),
+        const SizedBox(height: 4),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, bottom: 10),
+          child: Text('Please transfer exactly this amount (products + shipping).', style: TextStyle(color: muted, fontSize: 12.5)),
+        ),
+        _bankLine('Beneficiary', bankBeneficiary),
+        _bankLine('Bank', bankName),
+        _bankLine('Account number', bankAccountNo),
+        if (rejected) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0x1ADC2626), borderRadius: BorderRadius.circular(10)),
+            child: Text(
+              'Your last payment proof was rejected${'${o['payment_note'] ?? ''}'.isEmpty ? '' : ': ${o['payment_note']}'}. Please upload a new one.',
+              style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12.5, height: 1.4),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
         Text(
           has
-              ? 'Bukti terkirim, menunggu dikonfirmasi admin. Kamu bisa mengganti bukti kalau ada kesalahan.'
-              : 'Silakan lakukan pembayaran, lalu unggah foto bukti pembayaran.',
+              ? 'Proof uploaded, waiting for the admin to confirm. You can replace it if there was a mistake, but the order can no longer be cancelled.'
+              : 'After paying, upload a photo of your payment proof. You can still cancel the order until you upload it.',
           style: const TextStyle(color: muted, fontSize: 13, height: 1.4),
         ),
         const SizedBox(height: 12),
@@ -658,7 +716,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: navy),
                 onPressed: () => showProofDialog(context, path),
-                child: const Text('Lihat bukti'),
+                child: const Text('View proof'),
               ),
             ),
             const SizedBox(width: 10),
@@ -670,10 +728,46 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 await uploadPaymentProof(context, '${o['id']}');
                 _reload();
               },
-              child: Text(has ? 'Ganti bukti' : 'Unggah bukti'),
+              child: Text(has ? 'Replace proof' : 'Upload proof'),
             ),
           ),
         ]),
+      ]),
+    );
+  }
+
+  Widget _deliveryCard(Map o) {
+    final delivery = isDelivery(o);
+    final fee = shippingFeeOf(o) ?? 0;
+    return _card(
+      'Receiving method',
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(delivery ? Icons.local_shipping_outlined : Icons.store_mall_directory_outlined, size: 20, color: navy),
+          const SizedBox(width: 8),
+          Expanded(child: Text(deliveryLabel(o), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+        ]),
+        const SizedBox(height: 6),
+        Text(
+          delivery ? ('${o['ship_address'] ?? ''}'.isEmpty ? '-' : '${o['ship_address']}') : companyAddress,
+          style: const TextStyle(color: muted, fontSize: 13, height: 1.4),
+        ),
+        if (shippingPending(o) && '${o['status']}' != 'rejected' && '${o['status']}' != 'cancelled') ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0x1AF59E0B), borderRadius: BorderRadius.circular(10)),
+            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
+              SizedBox(width: 8),
+              Expanded(child: Text(deliveryNotice, style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5, height: 1.4))),
+            ]),
+          ),
+        ],
+        if (delivery && !shippingPending(o)) ...[
+          const SizedBox(height: 8),
+          Text('Shipping fee set by admin: ${rp(fee)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+        ],
       ]),
     );
   }
@@ -704,7 +798,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   Widget _items(Map o) {
     final items = o['order_items'] as List;
     return _card(
-      'Produk dipesan',
+      'Ordered products',
       Column(children: [
         for (var k = 0; k < items.length; k++) ...[
           if (k > 0) const Divider(height: 20, color: line),
@@ -724,7 +818,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         ],
         const Divider(height: 24, color: line),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Total', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('Products', style: TextStyle(color: muted)),
+          Text(rp(itemsTotal(o)), style: const TextStyle(fontWeight: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 6),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Text('Shipping', style: TextStyle(color: muted)),
+          Text(
+            !isDelivery(o) ? 'Free (pickup)' : (shippingPending(o) ? 'Waiting for admin' : rp(shippingFeeOf(o) ?? 0)),
+            style: TextStyle(fontWeight: FontWeight.w600, color: shippingPending(o) ? const Color(0xFFEA580C) : ink),
+          ),
+        ]),
+        const Divider(height: 24, color: line),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(shippingPending(o) ? 'Subtotal' : 'Total', style: const TextStyle(fontWeight: FontWeight.w700)),
           Text(rp(_totalOf(o)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: brand)),
         ]),
       ]),
@@ -751,7 +858,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_stepLabel[s] ?? s, style: TextStyle(fontWeight: last ? FontWeight.w800 : FontWeight.w600, color: last ? ink : muted, fontSize: 13.5)),
               if (note.isNotEmpty)
-                Padding(padding: const EdgeInsets.only(top: 2), child: Text('Alasan: $note', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35))),
+                Padding(padding: const EdgeInsets.only(top: 2), child: Text('Reason: $note', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35))),
               Text(_fmt(e['created_at']), style: const TextStyle(color: muted, fontSize: 12)),
             ]),
           ),
@@ -763,7 +870,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   Widget _timeline(Map o) {
     var log = _logOf(o);
     if (log.isEmpty) log = [{'status': o['status'], 'created_at': o['created_at']}];
-    return _card('Riwayat status', Column(children: [for (var k = 0; k < log.length; k++) _step(log[k], last: k == log.length - 1)]));
+    return _card('Status history', Column(children: [for (var k = 0; k < log.length; k++) _step(log[k], last: k == log.length - 1)]));
   }
 
   Widget _rejectedNote(Map o) {
@@ -778,7 +885,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            'Pengajuan pembatalan Anda ditolak admin. Pesanan tetap berjalan dengan status ${statusLabel['${o['status']}'] ?? ''}.',
+            'Your cancellation request was rejected by the admin. The order continues with status ${statusLabel['${o['status']}'] ?? ''}.',
             style: const TextStyle(fontSize: 13, height: 1.4),
           ),
         ),
@@ -793,9 +900,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           final o = s.data;
           final status = o?['status'] as String?;
           return Scaffold(
-            appBar: AppBar(title: const Text('Detail Pesanan'), centerTitle: false),
+            appBar: AppBar(title: const Text('Order Details'), centerTitle: false),
             body: s.hasError
-                ? Center(child: Text('Gagal memuat: ${s.error}'))
+                ? Center(child: Text('Failed to load: ${s.error}'))
                 : o == null
                     ? const Center(child: CircularProgressIndicator())
                     : Align(
@@ -804,17 +911,18 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           constraints: const BoxConstraints(maxWidth: 640),
                           child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
                             _banner(o),
-                            _rejectedNote(o),     // <-- tambah baris ini
+                            _rejectedNote(o),
                             if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (status == 'cancel_requested' || status == 'cancelled'))
-                              _card('Alasan pembatalan', Text('${o['cancel_reason']}', style: const TextStyle(height: 1.4, fontSize: 13.5))),
+                              _card('Cancellation reason', Text('${o['cancel_reason']}', style: const TextStyle(height: 1.4, fontSize: 13.5))),
                             _items(o),
+                            _deliveryCard(o),
                             _paymentCard(o),
                             _receiptCard(o),
                             _timeline(o),
                           ]),
                         ),
                       ),
-            bottomNavigationBar: (status != null && _canCancel(status))
+            bottomNavigationBar: (o != null && _canCancel(o))
                 ? SafeArea(
                     child: Container(
                       padding: const EdgeInsets.all(14),
@@ -830,7 +938,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           await cancelOrder(context, o!);
                           _reload();
                         },
-                        child: const Text('Ajukan Pembatalan', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: const Text('Request Cancellation', style: TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   )

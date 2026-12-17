@@ -361,7 +361,7 @@ Future<bool> confirmExit(BuildContext context) async {
   final r = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Tutup',
+    barrierLabel: 'Close',
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 300),
     transitionBuilder: (_, a, __, child) {
@@ -375,15 +375,15 @@ Future<bool> confirmExit(BuildContext context) async {
         decoration: const BoxDecoration(color: Color(0x1AE53935), shape: BoxShape.circle),
         child: const Icon(Icons.exit_to_app, color: brand, size: 30),
       ),
-      title: const Text('Keluar dari PoPack?', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-      content: const Text('Tekan "Keluar" untuk menutup aplikasi.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
+      title: const Text('Exit PoPack?', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      content: const Text('Press "Exit" to close the app.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Keluar', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Exit', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: brand),
           onPressed: () => Navigator.pop(c, false),
-          child: const Text('Tetap di sini'),
+          child: const Text('Stay here'),
         ),
       ],
     ),
@@ -395,14 +395,14 @@ Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   String? message,
-  String confirmText = 'Ya, lanjutkan',
+  String confirmText = 'Yes, continue',
   bool danger = false,
 }) async {
   final color = danger ? Colors.red : brand;
   final r = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Tutup',
+    barrierLabel: 'Close',
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 260),
     transitionBuilder: (_, a, __, child) {
@@ -420,7 +420,7 @@ Future<bool> confirmAction(
       content: message == null ? null : Text(message, textAlign: TextAlign.center, style: const TextStyle(color: muted, height: 1.4)),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         FilledButton(style: FilledButton.styleFrom(backgroundColor: color), onPressed: () => Navigator.pop(c, true), child: Text(confirmText)),
       ],
     ),

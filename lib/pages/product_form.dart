@@ -89,8 +89,8 @@ class _ProductFormState extends State<ProductForm> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
       );
 
-  String? _req(String? v) => (v == null || v.trim().isEmpty) ? 'Wajib diisi' : null;
-  String? _optNum(String? v) => (v == null || v.trim().isEmpty || num.tryParse(v.trim()) != null) ? null : 'Harus angka';
+  String? _req(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+  String? _optNum(String? v) => (v == null || v.trim().isEmpty || num.tryParse(v.trim()) != null) ? null : 'Must be a number';
 
   Widget _card(String title, Widget child, {String? hint}) => Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -111,7 +111,7 @@ class _ProductFormState extends State<ProductForm> {
     try {
       files = await ImagePicker().pickMultiImage(imageQuality: 85, maxWidth: 1600);
     } catch (e) {
-      setState(() => err = 'Tidak bisa membuka galeri: $e');
+      setState(() => err = 'Could not open the gallery: $e');
       return;
     }
     if (files.isEmpty) return;
@@ -130,9 +130,9 @@ class _ProductFormState extends State<ProductForm> {
         imgs.add(sb.storage.from('product-images').getPublicUrl(path));
       }
     } on StorageException catch (e) {
-      err = 'Gagal unggah: ${e.message}';
+      err = 'Upload failed: ${e.message}';
     } catch (e) {
-      err = 'Gagal unggah: $e';
+      err = 'Upload failed: $e';
     } finally {
       if (mounted) setState(() => uploading = false);
     }
@@ -143,11 +143,11 @@ class _ProductFormState extends State<ProductForm> {
     final u = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Tambah gambar dari URL'),
-        content: TextField(controller: c, autofocus: true, decoration: _d('URL gambar', hint: 'https://...')),
+        title: const Text('Add image from URL'),
+        content: TextField(controller: c, autofocus: true, decoration: _d('Image URL', hint: 'https://...')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Batal')),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: brand), onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Tambah')),
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: brand), onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Add')),
         ],
       ),
     );
@@ -174,7 +174,7 @@ class _ProductFormState extends State<ProductForm> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(10)),
-                child: const Text('Sampul', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                child: const Text('Cover', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
               ),
             ),
           Positioned(
@@ -198,7 +198,7 @@ class _ProductFormState extends State<ProductForm> {
             height: 80,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-            child: const Text('Belum ada gambar', style: TextStyle(color: muted, fontSize: 13)),
+            child: const Text('No images yet', style: TextStyle(color: muted, fontSize: 13)),
           ),
         if (imgs.isNotEmpty)
           SizedBox(
@@ -221,10 +221,10 @@ class _ProductFormState extends State<ProductForm> {
             style: OutlinedButton.styleFrom(foregroundColor: brand, side: const BorderSide(color: brand)),
             onPressed: uploading ? null : _pick,
             icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-            label: const Text('Pilih gambar'),
+            label: const Text('Choose image'),
           ),
           const SizedBox(width: 8),
-          TextButton(onPressed: uploading ? null : _addUrl, child: const Text('Dari URL')),
+          TextButton(onPressed: uploading ? null : _addUrl, child: const Text('From URL')),
         ]),
       ]);
 
@@ -245,7 +245,7 @@ class _ProductFormState extends State<ProductForm> {
                     final n = int.tryParse(v?.trim() ?? '');
                     if (n == null || n < 1) return 'Min. 1';
                     final dup = r.tiers.where((t) => t.min.text.trim() == v!.trim()).length > 1;
-                    return dup ? 'Duplikat' : null;
+                    return dup ? 'Duplicate' : null;
                   },
                 ),
               ),
@@ -255,14 +255,14 @@ class _ProductFormState extends State<ProductForm> {
                   controller: r.tiers[k].price,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: _d('Harga / pcs'),
+                  decoration: _d('Price / pcs'),
                   onChanged: (_) => setState(() {}),
-                  validator: (v) => (v == null || num.tryParse(v.trim()) == null) ? 'Isi angka' : null,
+                  validator: (v) => (v == null || num.tryParse(v.trim()) == null) ? 'Enter a number' : null,
                 ),
               ),
               if (r.tiers.length > 1)
                 IconButton(
-                  tooltip: 'Hapus tier',
+                  tooltip: 'Remove tier',
                   icon: const Icon(Icons.remove_circle_outline, color: Colors.red, size: 20),
                   onPressed: () => setState(() => r.tiers.removeAt(k)),
                 ),
@@ -271,7 +271,7 @@ class _ProductFormState extends State<ProductForm> {
         TextButton.icon(
           onPressed: () => setState(() => r.tiers.add(_TRow())),
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('Tambah tier harga'),
+          label: const Text('Add price tier'),
         ),
       ]);
 
@@ -286,7 +286,7 @@ class _ProductFormState extends State<ProductForm> {
 
   Widget _variantCard(int i) {
     final r = rows[i];
-    final title = r.name.text.trim().isEmpty ? 'Jenis ${i + 1}' : r.name.text.trim();
+    final title = r.name.text.trim().isEmpty ? 'Type ${i + 1}' : r.name.text.trim();
     final first = r.tiers.isNotEmpty ? num.tryParse(r.tiers.first.price.text.trim()) : null;
     return Container(
       key: ObjectKey(r),
@@ -302,11 +302,11 @@ class _ProductFormState extends State<ProductForm> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('${r.tiers.length} tier${first != null ? '  •  mulai ${rp(first)}' : ''}', style: const TextStyle(color: muted, fontSize: 12)),
+                  Text('${r.tiers.length} tier(s)${first != null ? '  •  from ${rp(first)}' : ''}', style: const TextStyle(color: muted, fontSize: 12)),
                 ]),
               ),
               IconButton(
-                tooltip: 'Hapus jenis',
+                tooltip: 'Remove type',
                 icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
                 onPressed: () => setState(() => rows.removeAt(i)),
               ),
@@ -321,7 +321,7 @@ class _ProductFormState extends State<ProductForm> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               TextFormField(
                 controller: r.name,
-                decoration: _d('Nama jenis', hint: 'mis. Wrapped'),
+                decoration: _d('Type name', hint: 'e.g. Wrapped'),
                 onChanged: (_) => setState(() {}),
                 validator: _req,
               ),
@@ -339,7 +339,7 @@ class _ProductFormState extends State<ProductForm> {
       child: TextButton.icon(
         onPressed: _addRow,
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('Tambah jenis lain (mis. Wrapped / Unwrapped)'),
+        label: const Text('Add another type (e.g. Wrapped / Unwrapped)'),
       ),
     );
     if (rows.length == 1) {
@@ -411,7 +411,7 @@ class _ProductFormState extends State<ProductForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.p == null ? 'Tambah Produk' : 'Edit Produk'), centerTitle: false),
+        appBar: AppBar(title: Text(widget.p == null ? 'Add Product' : 'Edit Product'), centerTitle: false),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -420,45 +420,45 @@ class _ProductFormState extends State<ProductForm> {
               key: key,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 _card(
-                  'Informasi dasar',
+                  'Basic information',
                   Column(children: [
-                    TextFormField(controller: name, decoration: _d('Nama produk'), validator: _req),
+                    TextFormField(controller: name, decoration: _d('Product name'), validator: _req),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<int?>(
                       initialValue: cat,
                       isExpanded: true,
-                      decoration: _d('Kategori'),
+                      decoration: _d('Category'),
                       items: [
-                        const DropdownMenuItem<int?>(value: null, child: Text('Tanpa kategori')),
+                        const DropdownMenuItem<int?>(value: null, child: Text('No category')),
                         for (final c in widget.cats) DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'])),
                       ],
                       onChanged: (v) => setState(() => cat = v),
                     ),
                   ]),
                 ),
-                _card('Foto produk', _imageSection(), hint: 'Gambar pertama jadi sampul. Tahan & geser untuk mengubah urutan.'),
-                _card('Harga & jenis', _variants(), hint: 'Tier pertama = minimal order. Tambah tier untuk harga lebih murah di jumlah lebih besar.'),
+                _card('Product photos', _imageSection(), hint: 'The first image becomes the cover. Press and drag to reorder.'),
+                _card('Price & types', _variants(), hint: 'The first tier is the minimum order. Add tiers for lower prices at larger quantities.'),
                 _card(
-                  'Stok & detail',
+                  'Stock & details',
                   Column(children: [
                     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(
                         child: TextFormField(
                           controller: stock,
                           keyboardType: TextInputType.number,
-                          decoration: _d('Stok'),
-                          validator: (v) => (v == null || v.trim().isEmpty || int.tryParse(v.trim()) != null) ? null : 'Bilangan bulat',
+                          decoration: _d('Stock'),
+                          validator: (v) => (v == null || v.trim().isEmpty || int.tryParse(v.trim()) != null) ? null : 'Whole number',
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Expanded(child: TextFormField(controller: weight, keyboardType: TextInputType.number, decoration: _d('Berat (gram)'), validator: _optNum)),
+                      Expanded(child: TextFormField(controller: weight, keyboardType: TextInputType.number, decoration: _d('Weight (grams)'), validator: _optNum)),
                     ]),
                     const SizedBox(height: 12),
-                    TextFormField(controller: desc, maxLines: 3, decoration: _d('Deskripsi (opsional)')),
+                    TextFormField(controller: desc, maxLines: 3, decoration: _d('Description (optional)')),
                     const SizedBox(height: 4),
-                    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Tampilkan di toko'), value: active, onChanged: (v) => setState(() => active = v)),
+                    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Show in store'), value: active, onChanged: (v) => setState(() => active = v)),
                   ]),
-                  hint: 'Kosongkan stok jika tak terbatas.',
+                  hint: 'Leave stock empty for unlimited.',
                 ),
               ]),
             ),
@@ -472,7 +472,7 @@ class _ProductFormState extends State<ProductForm> {
               style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(50), backgroundColor: brand, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               onPressed: uploading ? null : _save,
-              child: const Text('Simpan', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+              child: const Text('Save', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
             ),
           ),
         ),

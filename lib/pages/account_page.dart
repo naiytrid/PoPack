@@ -45,7 +45,7 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     if (sb.auth.currentUser == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Akun')),
+        appBar: AppBar(title: const Text('Account')),
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
@@ -53,23 +53,23 @@ class _AccountPageState extends State<AccountPage> {
                 decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: cardShadow),
                 child: const Icon(Icons.person_outline, size: 52, color: brand)),
             const SizedBox(height: 16),
-            const Text('Belum masuk', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            const Text('Not signed in', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 16),
             FilledButton(
                 style: FilledButton.styleFrom(
                     backgroundColor: brand, minimumSize: const Size(220, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthPage())),
-                child: const Text('Masuk / Daftar')),
+                child: const Text('Sign In / Sign Up')),
           ]),
         ),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Akun'), centerTitle: false, automaticallyImplyLeading: false),
+      appBar: AppBar(title: const Text('Account'), centerTitle: false, automaticallyImplyLeading: false),
       body: FutureBuilder<Map<String, dynamic>?>(
         future: _load(),
         builder: (_, s) {
-          if (s.hasError) return Center(child: Text('Gagal memuat: ${s.error}'));
+          if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
           if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           final p = s.data;
           final isAdmin = p?['role'] == 'admin';
@@ -79,9 +79,10 @@ class _AccountPageState extends State<AccountPage> {
           final blocked = p?['status'] == 'rejected';
           final created = _s(p?['created_at']);
           final rows = <Widget>[
-            if (_s(p?['company']) != null && !isAdmin) _infoRow(Icons.business_outlined, 'Perusahaan', _s(p?['company'])!),
-            if (_s(p?['phone']) != null) _infoRow(Icons.phone_outlined, 'No. HP', _s(p?['phone'])!),
-            if (created != null && created.length >= 10) _infoRow(Icons.event_outlined, 'Bergabung', created.substring(0, 10)),
+            if (_s(p?['company']) != null && !isAdmin) _infoRow(Icons.business_outlined, 'Company', _s(p?['company'])!),
+            if (_s(p?['phone']) != null) _infoRow(Icons.phone_outlined, 'Phone', _s(p?['phone'])!),
+            if (!isAdmin && profileAddress(p).isNotEmpty) _infoRow(Icons.location_on_outlined, 'Address', profileAddress(p)),
+            if (created != null && created.length >= 10) _infoRow(Icons.event_outlined, 'Joined', created.substring(0, 10)),
           ];
           return RefreshIndicator(
             onRefresh: () async => setState(() {}),
@@ -107,17 +108,17 @@ class _AccountPageState extends State<AccountPage> {
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(nama ?? 'Pengguna', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+                          Text(nama ?? 'User', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
                           const SizedBox(height: 2),
                           Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 13)),
                           const SizedBox(height: 8),
                           isAdmin
                               ? _pill('Administrator', navy)
-                              : (blocked ? _pill('Diblokir', Colors.red) : _pill('Akun aktif', const Color(0xFF16A34A))),
+                              : (blocked ? _pill('Blocked', Colors.red) : _pill('Active account', const Color(0xFF16A34A))),
                         ]),
                       ),
                       IconButton(
-                        tooltip: 'Edit profil',
+                        tooltip: 'Edit profile',
                         icon: const Icon(Icons.edit_outlined, color: muted),
                         onPressed: () => _edit(p, isAdmin),
                       ),
@@ -128,7 +129,7 @@ class _AccountPageState extends State<AccountPage> {
                       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(10)),
-                      child: const Text('Akun Anda diblokir. Hubungi admin untuk informasi lebih lanjut.', style: TextStyle(fontSize: 13)),
+                      child: const Text('Your account is blocked. Please contact an admin for more information.', style: TextStyle(fontSize: 13)),
                     ),
                   // Informasi akun
                   if (rows.isNotEmpty)
@@ -137,7 +138,7 @@ class _AccountPageState extends State<AccountPage> {
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                       decoration: cardDeco(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const Text('Informasi akun', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                        const Text('Account information', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                         const SizedBox(height: 4),
                         for (var k = 0; k < rows.length; k++) ...[if (k > 0) const Divider(height: 1, color: line), rows[k]],
                       ]),
@@ -155,18 +156,18 @@ class _AccountPageState extends State<AccountPage> {
                         final ok = await showDialog<bool>(
                           context: context,
                           builder: (c) => AlertDialog(
-                            title: const Text('Keluar dari akun?'),
-                            content: const Text('Anda harus masuk lagi untuk melanjutkan.'),
+                            title: const Text('Sign out?'),
+                            content: const Text('You will need to sign in again to continue.'),
                             actions: [
-                              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
-                              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Keluar', style: TextStyle(color: Colors.red))),
+                              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sign Out', style: TextStyle(color: Colors.red))),
                             ],
                           ),
                         );
                         if (ok == true) await sb.auth.signOut();
                       },
                       icon: const Icon(Icons.logout, size: 20),
-                      label: const Text('Keluar', style: TextStyle(fontWeight: FontWeight.w700)),
+                      label: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ]),

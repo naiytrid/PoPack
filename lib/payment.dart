@@ -11,7 +11,7 @@ Future<bool> uploadPaymentProof(BuildContext context, String orderId) async {
   try {
     f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 1600);
   } catch (e) {
-    if (context.mounted) toast(context, 'Tidak bisa membuka galeri: $e');
+    if (context.mounted) toast(context, 'Could not open the gallery: $e');
     return false;
   }
   if (f == null) return false;
@@ -29,10 +29,10 @@ Future<bool> uploadPaymentProof(BuildContext context, String orderId) async {
           fileOptions: FileOptions(contentType: f.mimeType ?? 'image/${ext == 'jpg' ? 'jpeg' : ext}'),
         );
     await sb.rpc('submit_payment_proof', params: {'oid': orderId, 'proof_path': path});
-    if (context.mounted) toast(context, 'Bukti pembayaran terkirim, menunggu konfirmasi admin');
+    if (context.mounted) toast(context, 'Payment proof sent, waiting for admin confirmation');
     return true;
   } on StorageException catch (e) {
-    if (context.mounted) toast(context, 'Gagal unggah: ${e.message}');
+    if (context.mounted) toast(context, 'Upload failed: ${e.message}');
   } on PostgrestException catch (e) {
     if (path != null) {
       try {
@@ -41,7 +41,7 @@ Future<bool> uploadPaymentProof(BuildContext context, String orderId) async {
     }
     if (context.mounted) toast(context, e.message);
   } catch (e) {
-    if (context.mounted) toast(context, 'Gagal: $e');
+    if (context.mounted) toast(context, 'Failed: $e');
   }
   return false;
 }
@@ -50,7 +50,7 @@ Future<String?> _signedUrl(BuildContext c, String path) async {
   try {
     return await sb.storage.from(_bucket).createSignedUrl(path, 600);
   } catch (e) {
-    if (c.mounted) toast(c, 'Gagal memuat bukti: $e');
+    if (c.mounted) toast(c, 'Could not load the proof: $e');
     return null;
   }
 }
@@ -70,7 +70,7 @@ Future<void> showProofDialog(BuildContext context, String path) async {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
             child: Row(children: [
-              const Expanded(child: Text('Bukti pembayaran', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              const Expanded(child: Text('Payment proof', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(d)),
             ]),
           ),
@@ -80,7 +80,7 @@ Future<void> showProofDialog(BuildContext context, String path) async {
                 url,
                 fit: BoxFit.contain,
                 loadingBuilder: (_, child, p) => p == null ? child : const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-                errorBuilder: (_, __, ___) => const SizedBox(height: 200, child: Center(child: Text('Gambar tidak bisa dimuat'))),
+                errorBuilder: (_, __, ___) => const SizedBox(height: 200, child: Center(child: Text('The image could not be loaded'))),
               ),
             ),
           ),

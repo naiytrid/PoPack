@@ -17,6 +17,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   late final name = TextEditingController(text: widget.p?['full_name'] ?? '');
   late final company = TextEditingController(text: widget.p?['company'] ?? '');
   late final phone = TextEditingController(text: widget.p?['phone'] ?? '');
+  late final addr = TextEditingController(text: widget.p?['address'] ?? '');
   late String? avatarUrl = widget.p?['avatar_url'];
   Uint8List? picked; // foto baru (belum diunggah)
   String? pickedMime;
@@ -27,6 +28,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     name.dispose();
     company.dispose();
     phone.dispose();
+    addr.dispose();
     super.dispose();
   }
 
@@ -40,7 +42,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         pickedMime = f.mimeType ?? 'image/jpeg';
       });
     } catch (e) {
-      if (mounted) toast(context, 'Tidak bisa membuka foto: $e');
+      if (mounted) toast(context, 'Could not open the photo: $e');
     }
   }
 
@@ -52,7 +54,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Pilih dari galeri'),
+            title: const Text('Choose from gallery'),
             onTap: () {
               Navigator.pop(c);
               _pick(ImageSource.gallery);
@@ -61,7 +63,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           if (!kIsWeb)
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Ambil foto'),
+              title: const Text('Take a photo'),
               onTap: () {
                 Navigator.pop(c);
                 _pick(ImageSource.camera);
@@ -70,7 +72,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           if (picked != null || (avatarUrl ?? '').isNotEmpty)
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: const Text('Hapus foto', style: TextStyle(color: Colors.red)),
+              title: const Text('Remove photo', style: TextStyle(color: Colors.red)),
               onTap: () {
                 Navigator.pop(c);
                 setState(() {
@@ -102,19 +104,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
         'new_phone': phone.text.trim(),
         'new_avatar': url,
       });
+      if (!widget.isAdmin) await _saveAddress();
       if (mounted) {
-        toast(context, 'Profil diperbarui');
+        toast(context, 'Profile updated');
         Navigator.pop(context, true);
       }
     } on StorageException catch (e) {
-      if (mounted) toast(context, 'Gagal unggah foto: ${e.message}');
+      if (mounted) toast(context, 'Photo upload failed: ${e.message}');
     } on PostgrestException catch (e) {
       if (mounted) toast(context, e.message);
     } catch (e) {
-      if (mounted) toast(context, 'Gagal: $e');
+      if (mounted) toast(context, 'Failed: $e');
     } finally {
       if (mounted) setState(() => saving = false);
     }
+  }
+
+  Future<void> _saveAddress() async {
+    await sb.rpc('update_my_address', params: {'new_address': addr.text.trim()});
   }
 
   Widget _avatar() {
@@ -164,7 +171,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Edit Profil'), centerTitle: false),
+        appBar: AppBar(title: const Text('Edit Profile'), centerTitle: false),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -175,27 +182,51 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 _avatar(),
                 const SizedBox(height: 8),
                 Center(
-                  child: TextButton(onPressed: saving ? null : _photoMenu, child: const Text('Ubah foto', style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
+                  child: TextButton(onPressed: saving ? null : _photoMenu, child: const Text('Change photo', style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: name,
                   textCapitalization: TextCapitalization.words,
-                  decoration: _d('Nama lengkap', Icons.person_outline),
+                  decoration: _d('Full name', Icons.person_outline),
                   onChanged: (_) => setState(() {}),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
                 ),
                 const SizedBox(height: 14),
                 if (!widget.isAdmin) ...[
-                  TextFormField(controller: company, decoration: _d('Perusahaan', Icons.business_outlined)),
+                  TextFormField(controller: company, decoration: _d('Company', Icons.business_outlined)),
                   const SizedBox(height: 14),
                 ],
-                TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: _d('No. HP', Icons.phone_outlined)),
+                TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: _d('Phone number', Icons.phone_outlined)),
                 const SizedBox(height: 14),
+                if (!widget.isAdmin) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6, bottom: 4),
+                    child: Text('Delivery address', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'Needed when you choose delivery by our fleet. We use it to estimate the distance from PT Compotec International.',
+                      style: TextStyle(color: muted, fontSize: 12.5, height: 1.4),
+                    ),
+                  ),
+                  TextFormField(
+                    controller: addr,
+                    maxLines: 4,
+                    minLines: 3,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: _d('Full address', Icons.home_outlined).copyWith(
+                      hintText: 'Street, number, RT/RW, village, district, city, province, postal code',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 TextFormField(
                   enabled: false,
                   initialValue: sb.auth.currentUser?.email ?? '',
-                  decoration: _d('Email', Icons.mail_outline).copyWith(helperText: 'Email tidak bisa diubah'),
+                  decoration: _d('Email', Icons.mail_outline).copyWith(helperText: 'Email cannot be changed'),
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
@@ -204,7 +235,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   onPressed: saving ? null : _save,
                   child: saving
                       ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                      : const Text('Simpan', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                      : const Text('Save', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
                 ),
               ]),
             ),
