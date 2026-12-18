@@ -371,46 +371,45 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
           child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
         );
     OutlinedButton small(String t, VoidCallback? onTap, Color color) => OutlinedButton(
-          style: OutlinedButton.styleFrom(foregroundColor: color, side: BorderSide(color: color), minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+          style: OutlinedButton.styleFrom(foregroundColor: color, side: BorderSide(color: color), minimumSize: const Size.fromHeight(42), padding: const EdgeInsets.symmetric(horizontal: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
           onPressed: busy ? null : onTap,
-          child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
         );
-    final List<Widget> row;
+    // Primary action on top (full width), secondary actions side by side underneath.
+    Widget? main;
+    final List<Widget> side = [];
     switch ('${o['status']}') {
       case 'pending':
-        row = [
-          Expanded(child: small('Reject', () => _setStatus(o, 'rejected', done: 'Order rejected'), Colors.red)),
-          const SizedBox(width: 10),
-          Expanded(flex: 2, child: big('Approve order', () => _approve(o))),
-        ];
+        main = big('Approve order', () => _approve(o));
+        side.add(small('Reject', () => _setStatus(o, 'rejected', done: 'Order rejected'), Colors.red));
       case 'approved':
-        row = [
-          if (hasProof(o)) ...[
-            Expanded(
-              child: small('Reject proof', () => _rejectProof(o), const Color(0xFFEA580C)),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(child: small('Cancel order', () => _setStatus(o, 'cancelled', done: 'Order cancelled'), Colors.red)),
-          const SizedBox(width: 10),
-          Expanded(flex: 2, child: big('Confirm & Process', hasProof(o) ? () => _setStatus(o, 'processing', done: 'Order is now processing') : null)),
-        ];
+        main = big('Confirm & Process', hasProof(o) ? () => _setStatus(o, 'processing', done: 'Order is now processing') : null);
+        if (hasProof(o)) side.add(small('Reject proof', () => _rejectProof(o), const Color(0xFFEA580C)));
+        side.add(small('Cancel order', () => _setStatus(o, 'cancelled', done: 'Order cancelled'), Colors.red));
       case 'processing':
-        row = [Expanded(child: big('Mark as completed', () => _setStatus(o, 'completed', done: 'Order completed')))];
+        main = big('Mark as completed', () => _setStatus(o, 'completed', done: 'Order completed'));
       case 'cancel_requested':
-        row = [
-          Expanded(child: small('Reject cancel', () => _setStatus(o, 'reject_cancel', done: 'Cancellation rejected'), navy)),
-          const SizedBox(width: 10),
-          Expanded(child: big('Approve cancel', () => _setStatus(o, 'cancelled', done: 'Order cancelled'), color: Colors.red)),
-        ];
+        main = big('Approve cancel', () => _setStatus(o, 'cancelled', done: 'Order cancelled'), color: Colors.red);
+        side.add(small('Reject cancel', () => _setStatus(o, 'reject_cancel', done: 'Cancellation rejected'), navy));
       default:
         return null;
     }
     return SafeArea(
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: const BoxDecoration(color: Colors.white, boxShadow: cardShadow),
-        child: Row(children: row),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          main,
+          if (side.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(children: [
+              for (var i = 0; i < side.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: side[i]),
+              ],
+            ]),
+          ],
+        ]),
       ),
     );
   }
