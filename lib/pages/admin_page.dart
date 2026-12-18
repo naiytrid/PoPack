@@ -171,7 +171,10 @@ class _AdminPageState extends State<AdminPage> {
           final proofReady = o['payment_status'] == 'uploaded';
           return [
             if (proofReady) b('Review Proof', () => _open(o), const Color(0xFFEA580C)),
-            st('Cancel', 'cancelled', Colors.red),
+            b('Cancel', () async {
+              final r = await askReason(context, title: 'Cancel this order?', hint: 'Reason (the customer will see this)', confirmText: 'Cancel order');
+              if (r != null) await _run(() async => await sb.rpc('admin_cancel_order', params: {'oid': o['id'], 'reason': r}));
+            }, Colors.red),
           ];
         }
       case 'cancel_requested':

@@ -921,7 +921,10 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             _banner(o),
                             _rejectedNote(o),
                             if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (status == 'cancel_requested' || status == 'cancelled'))
-                              _card('Cancellation reason', Text('${o['cancel_reason']}', style: const TextStyle(height: 1.4, fontSize: 13.5))),
+                              _card(
+                                '${o['cancel_reason']}'.startsWith('Admin: ') ? 'Cancelled by admin' : 'Cancellation reason',
+                                Text('${o['cancel_reason']}'.replaceFirst('Admin: ', ''), style: const TextStyle(height: 1.4, fontSize: 13.5)),
+                              ),
                             _items(o),
                             _deliveryCard(o),
                             _paymentCard(o),

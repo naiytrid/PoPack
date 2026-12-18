@@ -427,3 +427,49 @@ Future<bool> confirmAction(
   );
   return r == true;
 }
+
+/// Asks for a required reason. Returns the trimmed text, or null if the dialog was dismissed.
+Future<String?> askReason(
+  BuildContext context, {
+  required String title,
+  String hint = 'Reason',
+  String confirmText = 'Confirm',
+}) async {
+  final c = TextEditingController();
+  String? err;
+  final r = await showDialog<String>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, setS) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(hintText: hint, errorText: err),
+          onChanged: (_) {
+            if (err != null) setS(() => err = null);
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Back')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () {
+              final t = c.text.trim();
+              if (t.length < 3) {
+                setS(() => err = 'Please enter a reason');
+                return;
+              }
+              Navigator.pop(d, t);
+            },
+            child: Text(confirmText),
+          ),
+        ],
+      ),
+    ),
+  );
+  c.dispose();
+  return r;
+}

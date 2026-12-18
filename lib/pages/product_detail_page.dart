@@ -6,7 +6,7 @@ import '../widgets.dart';
 import 'auth_page.dart';
 import 'home_shell.dart';
 import '../fx.dart';
-import 'cart_page.dart';
+import 'checkout_page.dart';
 
 class ProductDetailPage extends StatefulWidget {
   final Product p;
@@ -65,19 +65,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   /// Ambil angka yang diketik user lalu sesuaikan dengan minimal order & stok
   void _commit() => _setQty(int.tryParse(qc.text.trim()) ?? v.minOrder);
 
-  Future<void> _add({bool goCart = false}) async {
+  Future<void> _add() async {
     _commit();
     if (!await requireLogin(context)) return;
     cart.add(p, v, qty);
     if (!mounted) return;
-    if (goCart) {
-      final nav = Navigator.of(context);
-      nav.popUntil((r) => r.isFirst);
-      nav.push(MaterialPageRoute(builder: (_) => const CartPage()));
-    } else {
-      flyToCart(imgKey.currentContext ?? context, imageUrl: p.image);
-      toast(context, '${p.name}${p.hasVariants ? ' • ${v.name}' : ''} added to cart');
-    }
+    flyToCart(imgKey.currentContext ?? context, imageUrl: p.image);
+    toast(context, '${p.name}${p.hasVariants ? ' • ${v.name}' : ''} added to cart');
+  }
+
+  /// "Order Now": go straight to checkout with just this product (the cart is not touched).
+  Future<void> _orderNow() async {
+    _commit();
+    if (!await requireLogin(context)) return;
+    if (!mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CheckoutPage(direct: [CartItem(p, v, qty)])));
   }
 
   Widget _pill(IconData i, String t, {Color? color}) => Container(
@@ -228,7 +230,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 side: const BorderSide(color: brand),
                 foregroundColor: brand,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            onPressed: canBuy ? () => _add(goCart: true) : null,
+            onPressed: canBuy ? _orderNow : null,
             child: const Text('Order Now', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),

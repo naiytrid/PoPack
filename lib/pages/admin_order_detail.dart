@@ -109,6 +109,12 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     await _run(() async => await sb.rpc('admin_approve_order', params: {'oid': o['id'], 'fee': delivery ? fee : 0, 'distance': delivery ? (estKm ?? o['distance_km']) : null}), done: 'Order approved');
   }
 
+  Future<void> _cancelWithReason(Map o) async {
+    final reason = await askReason(context, title: 'Cancel this order?', hint: 'Reason (the customer will see this)', confirmText: 'Cancel order');
+    if (reason == null || !mounted) return;
+    await _run(() async => await sb.rpc('admin_cancel_order', params: {'oid': o['id'], 'reason': reason}), done: 'Order cancelled');
+  }
+
   Future<void> _rejectProof(Map o) async {
     final c = TextEditingController();
     final reason = await showDialog<String>(
@@ -385,7 +391,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
       case 'approved':
         main = big('Confirm & Process', hasProof(o) ? () => _setStatus(o, 'processing', done: 'Order is now processing') : null);
         if (hasProof(o)) side.add(small('Reject proof', () => _rejectProof(o), const Color(0xFFEA580C)));
-        side.add(small('Cancel order', () => _setStatus(o, 'cancelled', done: 'Order cancelled'), Colors.red));
+        side.add(small('Cancel order', () => _cancelWithReason(o), Colors.red));
       case 'processing':
         main = big('Mark as completed', () => _setStatus(o, 'completed', done: 'Order completed'));
       case 'cancel_requested':

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../config.dart';
 import '../core.dart';
 import '../fx.dart';
 import 'auth_page.dart';
-import 'edit_profile_page.dart';
+import 'checkout_page.dart';
 import 'home_shell.dart';
 
 class CartPage extends StatefulWidget {
@@ -15,66 +13,12 @@ class CartPage extends StatefulWidget {
 }
 
 class _CartPageState extends State<CartPage> {
-  bool busy = false;
-  String method = 'pickup'; // 'pickup' | 'delivery'
-  Map<String, dynamic>? profile;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadProfile();
-  }
-
-  Future<void> _loadProfile() async {
-    try {
-      final p = await myProfile();
-      if (mounted) setState(() => profile = p);
-    } catch (_) {}
-  }
-
-  Future<void> _editAddress() async {
-    await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => EditProfilePage(p: profile, isAdmin: false)));
-    await _loadProfile();
-  }
-
-  /// Sends ONLY the checked products. Unchecked ones stay in the cart.
-  Future<void> send() async {
-    final sel = cart.selectedItems;
-    if (sel.isEmpty) {
+  void _checkout() {
+    if (cart.selectedItems.isEmpty) {
       toast(context, 'Select at least one product');
       return;
     }
-    if (method == 'delivery' && !hasDeliveryAddress(profile)) {
-      toast(context, 'Please add your delivery address first');
-      await _editAddress();
-      if (!hasDeliveryAddress(profile)) return;
-    }
-    final ok = await confirmAction(
-      context,
-      title: 'Submit this order?',
-      message: '${sel.length} product(s) (${nf(cart.selectedPcs)} pcs) will be submitted. '
-          '${method == 'delivery' ? 'Shipping fee will be added by our admin after review.' : 'You will pick the order up at PT Compotec.'}',
-      confirmText: 'Submit',
-    );
-    if (!ok || !mounted) return;
-    setState(() => busy = true);
-    try {
-      await sb.rpc('place_order', params: {
-        'items': sel.map((i) => {'product_id': i.p.id, 'variant_id': i.v.id.isEmpty ? null : i.v.id, 'qty': i.qty}).toList(),
-        'delivery': method,
-        'address': method == 'delivery' ? profileAddress(profile) : null,
-      });
-      cart.removeMany(sel);
-      if (mounted) {
-        toast(context, 'Order submitted, waiting for admin approval');
-        Navigator.of(context).popUntil((r) => r.isFirst);
-        HomeShell.tab.value = 2; // History tab
-      }
-    } on PostgrestException catch (e) {
-      if (mounted) toast(context, e.message);
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutPage()));
   }
 
   Future<void> _deleteSelected() async {
@@ -117,85 +61,7 @@ class _CartPageState extends State<CartPage> {
     if (n != null) cart.setQty(i, n);
   }
 
-  // ---------- delivery method + shipping notice ----------
-  Widget _methodTile(String value, IconData icon, String title, String sub) {
-    final on = method == value;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => setState(() => method = value),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: on ? brand.withAlpha(14) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: on ? brand : line, width: on ? 1.5 : 1),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(on ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: on ? brand : muted, size: 22),
-          const SizedBox(width: 10),
-          Icon(icon, color: on ? brand : muted, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-              const SizedBox(height: 2),
-              Text(sub, style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-
-  Widget _deliveryCard() {
-    final addr = profileAddress(profile);
-    final okAddr = hasDeliveryAddress(profile);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      padding: const EdgeInsets.all(14),
-      decoration: cardDeco(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Receiving method', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-        const SizedBox(height: 10),
-        _methodTile('pickup', Icons.store_mall_directory_outlined, 'Pickup at PT Compotec', companyAddress),
-        const SizedBox(height: 8),
-        _methodTile('delivery', Icons.local_shipping_outlined, 'Delivery by company fleet', 'Shipping fee is added by our admin after reviewing your order.'),
-        if (method == 'delivery') ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(okAddr ? Icons.location_on_outlined : Icons.warning_amber_rounded, size: 20, color: okAddr ? navy : const Color(0xFFEA580C)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(okAddr ? 'Deliver to' : 'No delivery address yet', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                  const SizedBox(height: 2),
-                  Text(okAddr ? addr : 'Add your address in your profile so we can calculate delivery.',
-                      style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
-                ]),
-              ),
-              TextButton(onPressed: _editAddress, child: Text(okAddr ? 'Change' : 'Add', style: const TextStyle(color: brand, fontWeight: FontWeight.w700))),
-            ]),
-          ),
-        ],
-      ]),
-    );
-  }
-
-  Widget _shippingNotice() => Container(
-        margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: const Color(0x1AF59E0B), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x55F59E0B))),
-        child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
-          SizedBox(width: 8),
-          Expanded(child: Text(deliveryNotice, style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5, height: 1.4))),
-        ]),
-      );
-
-  String get _shipLine => method == 'delivery' ? 'Set by admin after review' : 'Free (pickup)';
+  String get _shipLine => 'Calculated at checkout';
 
   Widget _empty(IconData i, String t, {String? sub, String? btn, VoidCallback? onTap}) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -328,11 +194,9 @@ class _CartPageState extends State<CartPage> {
   Widget _sendBtn() => FilledButton(
         style: FilledButton.styleFrom(
             backgroundColor: brand, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-        onPressed: (busy || cart.selectedCount == 0) ? null : send,
-        child: busy
-            ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-            : Text(cart.selectedCount == 0 ? 'Select products first' : 'Submit Order (${cart.selectedCount})',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        onPressed: cart.selectedCount == 0 ? null : _checkout,
+        child: Text(cart.selectedCount == 0 ? 'Select products first' : 'Checkout (${cart.selectedCount})',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
       );
 
   Widget _row(String l, String v) => Padding(
@@ -364,7 +228,7 @@ class _CartPageState extends State<CartPage> {
           const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.info_outline, size: 15, color: muted),
             SizedBox(width: 6),
-            Expanded(child: Text('Your order is reviewed by an admin first. The final total, including shipping, is shown on your order once approved.', style: TextStyle(color: muted, fontSize: 12, height: 1.4))),
+            Expanded(child: Text('Choose pickup or delivery at checkout. Your order is reviewed by an admin first.', style: TextStyle(color: muted, fontSize: 12, height: 1.4))),
           ]),
         ]),
       );
@@ -394,8 +258,6 @@ class _CartPageState extends State<CartPage> {
   Widget _list() => ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
         _selectBar(),
         for (final i in cart.items.values) _item(i),
-        _deliveryCard(),
-        _shippingNotice(),
         const Padding(
             padding: EdgeInsets.all(12),
             child: Center(
