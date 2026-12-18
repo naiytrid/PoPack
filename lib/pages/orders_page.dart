@@ -89,6 +89,12 @@ const _hint = {
   'rejected': 'This order was rejected by the admin.',
 };
 
+/// Fallback for unknown status codes: 'some_status' -> 'Some status'.
+String _prettyStep(String s) {
+  final t = s.replaceAll('_', ' ').trim();
+  return t.isEmpty ? s : t[0].toUpperCase() + t.substring(1);
+}
+
 const _stepLabel = {
   'pending': 'Order submitted',
   'approved': 'Order approved, awaiting payment',
@@ -98,6 +104,8 @@ const _stepLabel = {
   'cancelled': 'Order cancelled',
   'rejected': 'Order rejected',
   'cancel_rejected': 'Cancellation rejected by admin',
+  'payment_uploaded': 'Payment proof uploaded',
+  'payment_rejected': 'Payment proof rejected',
 };
 
 // ---------------------------------------------------------------------
@@ -522,7 +530,7 @@ class _OrderTile extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              child: Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 if (_needsProof(o))
                   TextButton(
                     onPressed: onUpload,
@@ -624,7 +632,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 icon: pdfBusy
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.download_outlined, size: 18),
-                label: const Text('Download PDF'),
+                label: const Text('Download'),
               ),
             ),
           ]),
@@ -856,7 +864,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           child: Padding(
             padding: EdgeInsets.only(bottom: last ? 0 : 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_stepLabel[s] ?? s, style: TextStyle(fontWeight: last ? FontWeight.w800 : FontWeight.w600, color: last ? ink : muted, fontSize: 13.5)),
+              Text(_stepLabel[s] ?? _prettyStep(s), style: TextStyle(fontWeight: last ? FontWeight.w800 : FontWeight.w600, color: last ? ink : muted, fontSize: 13.5)),
               if (note.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(top: 2), child: Text('Reason: $note', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35))),
               Text(_fmt(e['created_at']), style: const TextStyle(color: muted, fontSize: 12)),

@@ -37,6 +37,21 @@ String nf(num n) {
 
 String rp(num n) => 'IDR ${nf(n)}';
 
+/// Short money format for tight spaces: 8851000 -> 'IDR 8.85M', 1200000000 -> 'IDR 1.2B'.
+/// Amounts under 1 million are shown in full.
+String rpShort(num n) {
+  String t(double v) {
+    var s = v.toStringAsFixed(2);
+    if (s.contains('.')) s = s.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    return s;
+  }
+
+  final a = n.abs();
+  if (a >= 1e9) return 'IDR ${t(n / 1e9)}B';
+  if (a >= 1e6) return 'IDR ${t(n / 1e6)}M';
+  return rp(n);
+}
+
 /// Wording shown to customers.
 const statusLabel = {
   'pending': 'Submitted',

@@ -586,7 +586,7 @@ class _AdminPageState extends State<AdminPage> {
               padding: const EdgeInsets.all(16),
               decoration: cardDeco(12),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _kpi('Revenue', rp(totalAmt), flex: 3),
+                _kpi('Revenue', rpShort(totalAmt), flex: 3),
                 _kpi('Items sold', nf(totalQty), flex: 2),
                 _kpi('Orders', '$orderCount', flex: 2),
               ]),
@@ -627,7 +627,7 @@ class _AdminPageState extends State<AdminPage> {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerRight,
-                          child: Text(rp(rows[k].value[1]), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                          child: Text(rpShort(rows[k].value[1]), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                         ),
                       ),
                     ]),

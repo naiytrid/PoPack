@@ -189,7 +189,7 @@ for (final p in prods) {
                     return ListView(padding: const EdgeInsets.all(16), children: [
                       Wrap(spacing: 12, runSpacing: 12, children: [
                         _stat(cw, Icons.pending_actions_outlined, 'Needs action', '$todo', 1, accent: todo > 0),
-                        _stat(cw, Icons.payments_outlined, 'Total sales', rp(revenue), 4),
+                        _stat(cw, Icons.payments_outlined, 'Total sales', rpShort(revenue), 4),
                         _stat(cw, Icons.inventory_2_outlined, 'Active products', '$active', 2),
                         _stat(cw, Icons.people_outline, 'Customers', '$customers', 3),
                       ]),

@@ -357,7 +357,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44), backgroundColor: brand),
             onPressed: invoiceBusy ? null : () => _invoice(o, print: false),
             icon: const Icon(Icons.download_outlined, size: 18),
-            label: const Text('Download PDF'),
+            label: const Text('Download'),
           ),
         ),
       ]),
