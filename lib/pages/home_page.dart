@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'dart:async';
 import '../skeleton.dart';
 import 'package:flutter/material.dart';
@@ -110,15 +111,15 @@ class _HomePageState extends State<HomePage> {
   Widget _gridBody() => FutureBuilder<List<Product>>(
         future: prods,
         builder: (_, s) {
-          if (s.hasError) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Failed to load: ${s.error}'))));
+          if (s.hasError) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Failed to load: {e}'.trf({'e': s.error})))));
           if (!s.hasData) return const SliverToBoxAdapter(child: ProductGridSkeleton(shrink: true));
           final all = s.data!;
           final list = _searching ? favFirst(all.where((p) => matchProduct(p, q)).toList()) : favFirst(all).take(30).toList();
           if (list.isEmpty) {
             return SliverToBoxAdapter(
               child: _searching
-                  ? EmptyState(Icons.search_off, 'No product found for "${q.trim()}"', sub: 'Try a different or shorter keyword')
-                  : const EmptyState(Icons.inventory_2_outlined, 'No products yet'),
+                  ? EmptyState(Icons.search_off, 'No product found for "{q}"'.trf({'q': q.trim()}), sub: 'Try a different or shorter keyword'.tr)
+                  : EmptyState(Icons.inventory_2_outlined, 'No products yet'.tr),
             );
           }
           return SliverPadding(
@@ -143,11 +144,11 @@ class _HomePageState extends State<HomePage> {
                   _searchBar(),
                   if (!_searching) ...[
                     const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 0), child: _Banners())),
-                    _title('Categories'),
+                    _title('Categories'.tr),
                     SliverToBoxAdapter(child: _catList()),
-                    _title('Latest Products'),
+                    _title('Latest Products'.tr),
                   ] else
-                    _title('Results for “${q.trim()}”'),
+                    _title('Results for “{q}”'.trf({'q': q.trim()})),
                   _grid(),
                   if (!_searching)
                     SliverToBoxAdapter(
@@ -161,7 +162,7 @@ class _HomePageState extends State<HomePage> {
                                 minimumSize: const Size(220, 46),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                             onPressed: () => HomeShell.tab.value = 1,
-                            child: const Text('View All Products', style: TextStyle(fontWeight: FontWeight.w700)),
+                            child: Text('View All Products'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ),
@@ -230,12 +231,12 @@ class _BannersState extends State<_Banners> {
                   child: Row(children: [
                     Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s.$2,
+                        Text(s.$2.tr,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: Colors.white, fontSize: wide ? 28 : 18, fontWeight: FontWeight.w800, height: 1.2)),
                         const SizedBox(height: 8),
-                        Text(s.$3,
+                        Text(s.$3.tr,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(color: const Color(0xD9FFFFFF), fontSize: wide ? 15 : 12.5, height: 1.35)),

@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core.dart';
@@ -15,7 +16,7 @@ class CartPage extends StatefulWidget {
 class _CartPageState extends State<CartPage> {
   void _checkout() {
     if (cart.selectedItems.isEmpty) {
-      toast(context, 'Select at least one product');
+      toast(context, 'Select at least one product'.tr);
       return;
     }
     Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutPage()));
@@ -26,9 +27,9 @@ class _CartPageState extends State<CartPage> {
     if (sel.isEmpty) return;
     final ok = await confirmAction(
       context,
-      title: 'Remove ${sel.length} product(s)?',
-      message: 'The selected products will be removed from your cart.',
-      confirmText: 'Remove',
+      title: 'Remove {n} product(s)?'.trf({'n': sel.length}),
+      message: 'The selected products will be removed from your cart.'.tr,
+      confirmText: 'Remove'.tr,
       danger: true,
     );
     if (ok) cart.removeMany(sel);
@@ -39,21 +40,21 @@ class _CartPageState extends State<CartPage> {
     final n = await showDialog<int>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Change quantity'),
+        title: Text('Change quantity'.tr),
         content: TextField(
           controller: c,
           autofocus: true,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(helperText: 'Minimum ${nf(i.v.minOrder)} pcs', suffixText: 'pcs'),
+          decoration: InputDecoration(helperText: 'Minimum {n} pcs'.trf({'n': nf(i.v.minOrder)}), suffixText: 'pcs'),
           onSubmitted: (_) => Navigator.pop(d, int.tryParse(c.text)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text('Cancel'.tr)),
           FilledButton(
               style: FilledButton.styleFrom(backgroundColor: brand),
               onPressed: () => Navigator.pop(d, int.tryParse(c.text)),
-              child: const Text('Save')),
+              child: Text('Save'.tr)),
         ],
       ),
     );
@@ -61,7 +62,7 @@ class _CartPageState extends State<CartPage> {
     if (n != null) cart.setQty(i, n);
   }
 
-  String get _shipLine => 'Calculated at checkout';
+  String get _shipLine => 'Calculated at checkout'.tr;
 
   Widget _empty(IconData i, String t, {String? sub, String? btn, VoidCallback? onTap}) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -158,7 +159,7 @@ class _CartPageState extends State<CartPage> {
                 if (i.p.hasVariants)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('Type: ${i.v.name}', style: const TextStyle(color: navy, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    child: Text('Type: {t}'.trf({'t': i.v.name}), style: const TextStyle(color: navy, fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ),
                 const SizedBox(height: 2),
                 Text('${rp(i.v.priceFor(i.qty))} / pcs  •  Min. ${nf(i.v.minOrder)}', style: const TextStyle(color: muted, fontSize: 12.5)),
@@ -181,12 +182,12 @@ class _CartPageState extends State<CartPage> {
         child: Row(children: [
           _check(cart.allSelected, () => cart.selectAll(!cart.allSelected)),
           const SizedBox(width: 4),
-          Expanded(child: Text('Select all (${cart.count})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
+          Expanded(child: Text('Select all ({n})'.trf({'n': cart.count}), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5))),
           if (cart.selectedCount > 0)
             TextButton.icon(
               onPressed: _deleteSelected,
               icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-              label: Text('Remove (${cart.selectedCount})', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700, fontSize: 13)),
+              label: Text('Remove ({n})'.trf({'n': cart.selectedCount}), style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w700, fontSize: 13)),
             ),
         ]),
       );
@@ -195,7 +196,7 @@ class _CartPageState extends State<CartPage> {
         style: FilledButton.styleFrom(
             backgroundColor: brand, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
         onPressed: cart.selectedCount == 0 ? null : _checkout,
-        child: Text(cart.selectedCount == 0 ? 'Select products first' : 'Checkout (${cart.selectedCount})',
+        child: Text(cart.selectedCount == 0 ? 'Select products first'.tr : 'Checkout ({n})'.trf({'n': cart.selectedCount}),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
       );
 
@@ -212,23 +213,23 @@ class _CartPageState extends State<CartPage> {
         padding: const EdgeInsets.all(18),
         decoration: cardDeco(14),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Order summary', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text('Order summary'.tr, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 14),
-          _row('Selected products', '${cart.selectedCount} of ${cart.count}'),
-          _row('Total quantity', '${nf(cart.selectedPcs)} pcs'),
-          _row('Shipping', _shipLine),
+          _row('Selected products'.tr, '{a} of {b}'.trf({'a': cart.selectedCount, 'b': cart.count})),
+          _row('Total quantity'.tr, '${nf(cart.selectedPcs)} pcs'),
+          _row('Shipping'.tr, _shipLine),
           const Divider(height: 24, color: line),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Subtotal', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text('Subtotal'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
             Text(rp(cart.selectedTotal), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: brand)),
           ]),
           const SizedBox(height: 16),
           _sendBtn(),
           const SizedBox(height: 12),
-          const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(Icons.info_outline, size: 15, color: muted),
             SizedBox(width: 6),
-            Expanded(child: Text('Choose pickup or delivery at checkout. Your order is reviewed by an admin first.', style: TextStyle(color: muted, fontSize: 12, height: 1.4))),
+            Expanded(child: Text('Choose pickup or delivery at checkout. Your order is reviewed by an admin first.'.tr, style: TextStyle(color: muted, fontSize: 12, height: 1.4))),
           ]),
         ]),
       );
@@ -241,12 +242,12 @@ class _CartPageState extends State<CartPage> {
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('Subtotal (${nf(cart.selectedPcs)} pcs)', style: const TextStyle(color: muted)),
+              Text('Subtotal ({n} pcs)'.trf({'n': nf(cart.selectedPcs)}), style: const TextStyle(color: muted)),
               Text(rp(cart.selectedTotal), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: brand)),
             ]),
             const SizedBox(height: 4),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              const Text('Shipping', style: TextStyle(color: muted, fontSize: 12.5)),
+              Text('Shipping'.tr, style: TextStyle(color: muted, fontSize: 12.5)),
               Text(_shipLine, style: const TextStyle(color: muted, fontSize: 12.5)),
             ]),
             const SizedBox(height: 12),
@@ -258,10 +259,10 @@ class _CartPageState extends State<CartPage> {
   Widget _list() => ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
         _selectBar(),
         for (final i in cart.items.values) _item(i),
-        const Padding(
+        Padding(
             padding: EdgeInsets.all(12),
             child: Center(
-                child: Text('Tick the products you want to order • swipe left to remove • tap the number to type a quantity',
+                child: Text('Tick the products you want to order • swipe left to remove • tap the number to type a quantity'.tr,
                     style: TextStyle(color: muted, fontSize: 12), textAlign: TextAlign.center))),
       ]);
 
@@ -271,17 +272,17 @@ class _CartPageState extends State<CartPage> {
         builder: (_, __) {
           final logged = sb.auth.currentUser != null;
           return Scaffold(
-            appBar: AppBar(title: const Text('Cart')),
+            appBar: AppBar(title: Text('Cart'.tr)),
             body: !logged
-                ? _empty(Icons.lock_outline, 'Sign in to start ordering',
-                    btn: 'Sign In / Sign Up', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthPage())))
+                ? _empty(Icons.lock_outline, 'Sign in to start ordering'.tr,
+                    btn: 'Sign In / Sign Up'.tr, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthPage())))
                 : ListenableBuilder(
                     listenable: cart,
                     builder: (_, __) {
                       if (cart.items.isEmpty) {
-                        return _empty(Icons.shopping_basket_outlined, 'Your cart is empty',
-                            sub: 'Add the packaging products you need',
-                            btn: 'Browse Products',
+                        return _empty(Icons.shopping_basket_outlined, 'Your cart is empty'.tr,
+                            sub: 'Add the packaging products you need'.tr,
+                            btn: 'Browse Products'.tr,
                             onTap: () {
                               Navigator.of(context).popUntil((r) => r.isFirst);
                               HomeShell.tab.value = 1;

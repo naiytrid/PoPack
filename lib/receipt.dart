@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -75,14 +76,14 @@ Future<Uint8List> buildReceipt(Map o) async {
         child: pw.Text(t, textAlign: align, style: head ? bold : base),
       );
 
-  final doc = pw.Document(title: 'Order Receipt ${_code(o)}', author: receiptCompany);
+  final doc = pw.Document(title: 'Order Receipt {c}'.trf({'c': _code(o)}), author: receiptCompany);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(36),
       footer: (c) => pw.Align(
         alignment: pw.Alignment.centerRight,
-        child: pw.Text('Page ${c.pageNumber} of ${c.pagesCount}', style: small),
+        child: pw.Text('Page {a} of {b}'.trf({'a': c.pageNumber, 'b': c.pagesCount}), style: small),
       ),
       build: (c) => [
         // ---- header ----
@@ -97,7 +98,7 @@ Future<Uint8List> buildReceipt(Map o) async {
             ]),
           ),
           pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-            pw.Text('ORDER RECEIPT', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: red)),
+            pw.Text('ORDER RECEIPT'.tr, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: red)),
             pw.Text('No. #${_code(o)}', style: bold),
           ]),
         ]),
@@ -109,24 +110,24 @@ Future<Uint8List> buildReceipt(Map o) async {
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           pw.Expanded(
             child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text('CUSTOMER', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: grey)),
+              pw.Text('CUSTOMER'.tr, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: grey)),
               pw.SizedBox(height: 6),
-              kv('Name', v(profile?['full_name'])),
-              kv('Company', v(profile?['company'])),
-              kv('Phone', v(profile?['phone'])),
-              kv('Email', email),
+              kv('Name'.tr, v(profile?['full_name'])),
+              kv('Company'.tr, v(profile?['company'])),
+              kv('Phone'.tr, v(profile?['phone'])),
+              kv('Email'.tr, email),
             ]),
           ),
           pw.SizedBox(width: 20),
           pw.Expanded(
             child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-              pw.Text('ORDER', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: grey)),
+              pw.Text('ORDER'.tr, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: grey)),
               pw.SizedBox(height: 6),
-              kv('Order date', _date(o['created_at'])),
-              kv('Approved', _approvedAt(o)),
-              kv('Status', statusLabel['${o['status']}'] ?? '${o['status']}'),
-              kv('Quantity', '${nf(pcs)} pcs (${items.length} product(s))'),
-              kv('Receiving', deliveryLabel(o)),
+              kv('Order date'.tr, _date(o['created_at'])),
+              kv('Approved'.tr, _approvedAt(o)),
+              kv('Status'.tr, statusLabel['${o['status']}'] ?? '${o['status']}'),
+              kv('Quantity'.tr, '{n} pcs ({p} product(s))'.trf({'n': nf(pcs), 'p': items.length})),
+              kv('Receiving'.tr, deliveryLabel(o)),
             ]),
           ),
         ]),
@@ -149,11 +150,11 @@ Future<Uint8List> buildReceipt(Map o) async {
             pw.TableRow(
               decoration: const pw.BoxDecoration(color: PdfColors.grey200),
               children: [
-                cell('No', head: true),
-                cell('Product', head: true),
-                cell('Qty', align: pw.TextAlign.right, head: true),
-                cell('Price / pcs', align: pw.TextAlign.right, head: true),
-                cell('Subtotal', align: pw.TextAlign.right, head: true),
+                cell('No'.tr, head: true),
+                cell('Product'.tr, head: true),
+                cell('Qty'.tr, align: pw.TextAlign.right, head: true),
+                cell('Price / pcs'.tr, align: pw.TextAlign.right, head: true),
+                cell('Subtotal'.tr, align: pw.TextAlign.right, head: true),
               ],
             ),
             for (var k = 0; k < items.length; k++)
@@ -177,17 +178,17 @@ Future<Uint8List> buildReceipt(Map o) async {
             decoration: pw.BoxDecoration(color: PdfColors.grey100, borderRadius: pw.BorderRadius.circular(6)),
             child: pw.Column(children: [
               pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-                pw.Text('Products', style: base),
+                pw.Text('Products'.tr, style: base),
                 pw.Text(rp(productsTotal), style: base),
               ]),
               pw.SizedBox(height: 4),
               pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-                pw.Text('Shipping', style: base),
-                pw.Text(isDelivery(o) ? rp(shipping) : 'Free (pickup)', style: base),
+                pw.Text('Shipping'.tr, style: base),
+                pw.Text(isDelivery(o) ? rp(shipping) : 'Free (pickup)'.tr, style: base),
               ]),
               pw.Divider(color: PdfColors.grey400, thickness: 0.5),
               pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-                pw.Text('TOTAL', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+                pw.Text('TOTAL'.tr, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
                 pw.Text(rp(total), style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: red)),
               ]),
             ]),
@@ -196,15 +197,14 @@ Future<Uint8List> buildReceipt(Map o) async {
         pw.SizedBox(height: 28),
 
         // ---- notes ----
-        pw.Text('Notes', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: grey)),
+        pw.Text('Notes'.tr, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: grey)),
         pw.SizedBox(height: 3),
         pw.Text(
-          'This document is the proof of an approved order, generated automatically by the PoPack system. '
-          'It is not a proof of payment.',
+          'This document is the proof of an approved order, generated automatically by the PoPack system. It is not a proof of payment.'.tr,
           style: small,
         ),
         pw.SizedBox(height: 3),
-        pw.Text('Printed on ${_date(DateTime.now())}', style: small),
+        pw.Text('Printed on {d}'.trf({'d': _date(DateTime.now())}), style: small),
       ],
     ),
   );
@@ -217,7 +217,7 @@ Future<void> downloadReceipt(BuildContext context, Map o) async {
     final bytes = await buildReceipt(o);
     await Printing.sharePdf(bytes: bytes, filename: 'Order-Receipt-${_code(o)}.pdf');
   } catch (e) {
-    if (context.mounted) toast(context, 'Could not create the receipt: $e');
+    if (context.mounted) toast(context, 'Could not create the receipt: {e}'.trf({'e': e}));
   }
 }
 
@@ -227,6 +227,6 @@ Future<void> printReceipt(BuildContext context, Map o) async {
     final bytes = await buildReceipt(o);
     await Printing.layoutPdf(name: 'Order-Receipt-${_code(o)}', onLayout: (_) async => bytes);
   } catch (e) {
-    if (context.mounted) toast(context, 'Could not print: $e');
+    if (context.mounted) toast(context, 'Could not print: {e}'.trf({'e': e}));
   }
 }

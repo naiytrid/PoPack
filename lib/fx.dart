@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
@@ -405,7 +406,7 @@ Future<bool> confirmExit(BuildContext context) async {
   final r = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close',
+    barrierLabel: 'Close'.tr,
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 300),
     transitionBuilder: (_, a, __, child) {
@@ -419,15 +420,15 @@ Future<bool> confirmExit(BuildContext context) async {
         decoration: const BoxDecoration(color: Color(0x1AE53935), shape: BoxShape.circle),
         child: const Icon(Icons.exit_to_app, color: brand, size: 30),
       ),
-      title: const Text('Exit PoPack?', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-      content: const Text('Press "Exit" to close the app.', textAlign: TextAlign.center, style: TextStyle(color: muted)),
+      title: Text('Exit PoPack?'.tr, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+      content: Text('Press "Exit" to close the app.'.tr, textAlign: TextAlign.center, style: TextStyle(color: muted)),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Exit', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Exit'.tr, style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: brand),
           onPressed: () => Navigator.pop(c, false),
-          child: const Text('Stay here'),
+          child: Text('Stay here'.tr),
         ),
       ],
     ),
@@ -446,7 +447,7 @@ Future<bool> confirmAction(
   final r = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close',
+    barrierLabel: 'Close'.tr,
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 260),
     transitionBuilder: (_, a, __, child) {
@@ -464,8 +465,8 @@ Future<bool> confirmAction(
       content: message == null ? null : Text(message, textAlign: TextAlign.center, style: const TextStyle(color: muted, height: 1.4)),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-        FilledButton(style: FilledButton.styleFrom(backgroundColor: color), onPressed: () => Navigator.pop(c, true), child: Text(confirmText)),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel'.tr)),
+        FilledButton(style: FilledButton.styleFrom(backgroundColor: color), onPressed: () => Navigator.pop(c, true), child: Text(confirmText.tr)),
       ],
     ),
   );
@@ -491,24 +492,24 @@ Future<String?> askReason(
           autofocus: true,
           minLines: 2,
           maxLines: 4,
-          decoration: InputDecoration(hintText: hint, errorText: err),
+          decoration: InputDecoration(hintText: hint.tr, errorText: err),
           onChanged: (_) {
             if (err != null) setS(() => err = null);
           },
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Back')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text('Back'.tr)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
               final t = c.text.trim();
               if (t.length < 3) {
-                setS(() => err = 'Please enter a reason');
+                setS(() => err = 'Please enter a reason'.tr);
                 return;
               }
               Navigator.pop(d, t);
             },
-            child: Text(confirmText),
+            child: Text(confirmText.tr),
           ),
         ],
       ),

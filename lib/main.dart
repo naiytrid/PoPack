@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'i18n.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core.dart';
 import 'pages/home_shell.dart';
@@ -6,6 +8,7 @@ import 'fx.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadLang();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   sync.start();
   favs.load();
@@ -22,7 +25,12 @@ Future<void> main() async {
 class PoPackApp extends StatelessWidget {
   const PoPackApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: appLang,
+        builder: (_, lang, __) => MaterialApp(
+        locale: Locale(lang),
+        supportedLocales: const [Locale('id'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         title: 'PoPack',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -41,5 +49,6 @@ class PoPackApp extends StatelessWidget {
           ),
         ),
         home: const HomeShell(),
+      ),
       );
 }

@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import '../core.dart';
 import '../widgets.dart';
@@ -37,10 +38,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final d = DateTime.tryParse(iso ?? '')?.toLocal();
     if (d == null) return '';
     final s = DateTime.now().difference(d);
-    if (s.inMinutes < 1) return 'Just now';
-    if (s.inMinutes < 60) return '${s.inMinutes} min ago';
-    if (s.inHours < 24) return '${s.inHours} h ago';
-    if (s.inDays < 7) return '${s.inDays} d ago';
+    if (s.inMinutes < 1) return 'Just now'.tr;
+    if (s.inMinutes < 60) return '{n} min ago'.trf({'n': s.inMinutes});
+    if (s.inHours < 24) return '{n} h ago'.trf({'n': s.inHours});
+    if (s.inDays < 7) return '{n} d ago'.trf({'n': s.inDays});
     return d.toString().substring(0, 10);
   }
 
@@ -72,9 +73,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${n['title']}', style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w600, fontSize: 14.5)),
+                Text(notifTitle('${n['title']}'), style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w600, fontSize: 14.5)),
                 if ((n['body'] ?? '').toString().isNotEmpty)
-                  Padding(padding: const EdgeInsets.only(top: 2), child: Text('${n['body']}', style: const TextStyle(color: muted, fontSize: 13, height: 1.35))),
+                  Padding(padding: const EdgeInsets.only(top: 2), child: Text(notifBody('${n['body']}'), style: const TextStyle(color: muted, fontSize: 13, height: 1.35))),
                 const SizedBox(height: 4),
                 Text(_ago(n['created_at'] as String?), style: const TextStyle(color: muted, fontSize: 11.5)),
               ]),
@@ -93,14 +94,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Notifications'),
+          title: Text('Notifications'.tr),
           centerTitle: false,
           actions: [
             ListenableBuilder(
               listenable: notifs,
               builder: (_, __) => TextButton(
                 onPressed: notifs.unread == 0 ? null : notifs.markAllRead,
-                child: const Text('Mark all as read', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text('Mark all as read'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ),
             const SizedBox(width: 8),
@@ -115,7 +116,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               builder: (_, __) {
                 final l = notifs.items;
                 if (l.isEmpty) {
-                  return const EmptyState(Icons.notifications_none, 'No notifications yet', sub: 'Order updates will appear here');
+                  return EmptyState(Icons.notifications_none, 'No notifications yet'.tr, sub: 'Order updates will appear here'.tr);
                 }
                 return RefreshIndicator(
                   onRefresh: notifs.load,

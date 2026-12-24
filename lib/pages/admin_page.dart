@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import '../skeleton.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -72,7 +73,7 @@ class _AdminPageState extends State<AdminPage> {
     } on PostgrestException catch (e) {
       if (mounted) toast(context, e.message);
     } catch (e) {
-      if (mounted) toast(context, 'Failed: $e');
+      if (mounted) toast(context, 'Failed: {e}'.trf({'e': e}));
     }
     if (mounted) _reload();
   }
@@ -83,7 +84,7 @@ class _AdminPageState extends State<AdminPage> {
   Widget _chip(String label, bool sel, VoidCallback onTap) => Padding(
         padding: const EdgeInsets.only(right: 6),
         child: ChoiceChip(
-          label: Text(label),
+          label: Text(label.tr),
           selected: sel,
           showCheckmark: false,
           onSelected: (_) => onTap(),
@@ -166,20 +167,20 @@ class _AdminPageState extends State<AdminPage> {
 
     switch (o['status']) {
       case 'pending':
-        return [st('Reject', 'rejected', Colors.red)];
+        return [st('Reject'.tr, 'rejected', Colors.red)];
       case 'approved':
         {
           final proofReady = o['payment_status'] == 'uploaded';
           return [
-            if (proofReady) b('Review Proof', () => _open(o), const Color(0xFFEA580C)),
-            b('Cancel', () async {
-              final r = await askReason(context, title: 'Cancel this order?', hint: 'Reason (the customer will see this)', confirmText: 'Cancel order');
+            if (proofReady) b('Review Proof'.tr, () => _open(o), const Color(0xFFEA580C)),
+            b('Cancel'.tr, () async {
+              final r = await askReason(context, title: 'Cancel this order?'.tr, hint: 'Reason (the customer will see this)'.tr, confirmText: 'Cancel order'.tr);
               if (r != null) await _run(() async => await sb.rpc('admin_cancel_order', params: {'oid': o['id'], 'reason': r}));
             }, Colors.red),
           ];
         }
       case 'cancel_requested':
-        return [st('Reject Cancel', 'reject_cancel'), st('Approve Cancel', 'cancelled', Colors.red)];
+        return [st('Reject Cancel'.tr, 'reject_cancel'), st('Approve Cancel'.tr, 'cancelled', Colors.red)];
       default:
         return [];
     }
@@ -197,18 +198,18 @@ class _AdminPageState extends State<AdminPage> {
     switch (o['status']) {
       case 'pending':
         // Opens the detail page so the admin can set the shipping fee before approving.
-        return big(isDelivery(o) ? 'Review & Set Shipping Fee' : 'Review & Approve', () => _open(o));
+        return big(isDelivery(o) ? 'Review & Set Shipping Fee'.tr : 'Review & Approve'.tr, () => _open(o));
       case 'approved':
-        return big('Confirm & Process', hasProof ? status('processing') : null);
+        return big('Confirm & Process'.tr, hasProof ? status('processing') : null);
       case 'processing':
-        return big('Mark as Completed', status('completed'));
+        return big('Mark as Completed'.tr, status('completed'));
       default:
         return null;
     }
   }
 
   Widget _orders() => _section(
-        'Search name / company',
+        'Search name / company'.tr,
         const [
           ('all', 'All'),
           ('pending', 'Awaiting approval'),
@@ -226,7 +227,7 @@ class _AdminPageState extends State<AdminPage> {
             final w = o['profiles'];
             return '${w?['full_name'] ?? ''} ${w?['company'] ?? ''}'.toLowerCase().contains(q);
           }).toList();
-          if (rows.isEmpty) return _empty('No orders');
+          if (rows.isEmpty) return _empty('No orders'.tr);
           return ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [for (final o in rows) OrderCard(o: o, admin: true, actions: _acts(o), primary: _primary(o), onTap: () => _open(o))]);
         },
       );
@@ -282,14 +283,14 @@ class _AdminPageState extends State<AdminPage> {
       } else {
         final r = await sb.from('products').update(d).eq('id', p.id).select();
         if (r.isEmpty) {
-          if (mounted) toast(context, 'Could not save (check permissions/RLS in Supabase)');
+          if (mounted) toast(context, 'Could not save (check permissions/RLS in Supabase)'.tr);
           return;
         }
         pid = p.id;
       }
       await _saveImages(pid, images);
       await _saveVariants(pid, variants);
-      if (mounted) toast(context, p == null ? 'Product added' : 'Product updated');
+      if (mounted) toast(context, p == null ? 'Product added'.tr : 'Product updated'.tr);
     });
   }
 
@@ -298,7 +299,7 @@ class _AdminPageState extends State<AdminPage> {
     if (n == null) return;
     await _run(() async {
       final res = await sb.rpc('admin_add_stock', params: {'pid': p.id, 'amount': n});
-      if (mounted) toast(context, '+${nf(n)} pcs. Stock of ${p.name} is now ${nf(res as num)}');
+      if (mounted) toast(context, '+{n} pcs. Stock of {p} is now {s}'.trf({'n': nf(n), 'p': p.name, 's': nf(res as num)}));
     });
   }
 
@@ -308,21 +309,21 @@ class _AdminPageState extends State<AdminPage> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-              title: const Text('Delete product?'),
-              content: Text('"${p.name}" will be deleted permanently.'),
+              title: Text('Delete product?'.tr),
+              content: Text('"{p}" will be deleted permanently.'.trf({'p': p.name})),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text('Cancel'.tr)),
+                TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Delete'.tr, style: TextStyle(color: Colors.red))),
               ],
             ));
     if (ok != true) return;
     await _run(() async {
       try {
         final r = await sb.from('products').delete().eq('id', p.id).select();
-        if (mounted) toast(context, r.isEmpty ? 'Could not delete (check permissions/RLS in Supabase)' : 'Product deleted');
+        if (mounted) toast(context, r.isEmpty ? 'Could not delete (check permissions/RLS in Supabase)'.tr : 'Product deleted'.tr);
       } on PostgrestException catch (e) {
         if (e.code == '23503') {
-          if (mounted) toast(context, 'This product has been ordered before, deactivate it instead');
+          if (mounted) toast(context, 'This product has been ordered before, deactivate it instead'.tr);
         } else {
           rethrow;
         }
@@ -359,11 +360,11 @@ class _AdminPageState extends State<AdminPage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text('${p.hasVariants ? 'From ' : ''}${rp(p.price)}  •  Stock ${p.stock == null ? 'unlimited' : nf(p.stock!)}',
+                    Text('${p.hasVariants ? '${'From'.tr} ' : ''}${rp(p.price)}  •  ${'Stock'.tr} ${p.stock == null ? 'unlimited'.tr : nf(p.stock!)}',
                         style: const TextStyle(color: muted, fontSize: 12.5)),
-                    Text('${p.variants.length} type(s)  •  ${p.images.length} image(s)', style: const TextStyle(color: muted, fontSize: 12)),
-                    if (_isLow(p)) const Text('Stock below min. order', style: TextStyle(color: Color(0xFFEA580C), fontSize: 12, fontWeight: FontWeight.w600)),
-                    if (!p.active) const Text('Inactive', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text('{t} type(s)  •  {i} image(s)'.trf({'t': p.variants.length, 'i': p.images.length}), style: const TextStyle(color: muted, fontSize: 12)),
+                    if (_isLow(p)) Text('Stock below min. order'.tr, style: TextStyle(color: Color(0xFFEA580C), fontSize: 12, fontWeight: FontWeight.w600)),
+                    if (!p.active) Text('Inactive'.tr, style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w600)),
                   ]),
                 ),
                 PopupMenuButton<String>(
@@ -379,10 +380,10 @@ class _AdminPageState extends State<AdminPage> {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    PopupMenuItem(value: 'stock', enabled: p.stock != null, child: const Text('Add stock')),
-                    PopupMenuItem(value: 'toggle', child: Text(p.active ? 'Deactivate' : 'Activate')),
-                    const PopupMenuItem(value: 'del', child: Text('Delete', style: TextStyle(color: Colors.red))),
+                    PopupMenuItem(value: 'edit', child: Text('Edit'.tr)),
+                    PopupMenuItem(value: 'stock', enabled: p.stock != null, child: Text('Add stock'.tr)),
+                    PopupMenuItem(value: 'toggle', child: Text(p.active ? 'Deactivate'.tr : 'Activate'.tr)),
+                    PopupMenuItem(value: 'del', child: Text('Delete'.tr, style: TextStyle(color: Colors.red))),
                   ],
                 ),
               ]),
@@ -405,7 +406,7 @@ class _AdminPageState extends State<AdminPage> {
                 isExpanded: true,
                 style: const TextStyle(fontSize: 13, color: ink),
                 items: [
-                  const DropdownMenuItem<int?>(value: null, child: Text('All categories', overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem<int?>(value: null, child: Text('All categories'.tr, overflow: TextOverflow.ellipsis)),
                   for (final c in l) DropdownMenuItem<int?>(value: c['id'] as int, child: Text(c['name'], overflow: TextOverflow.ellipsis)),
                 ],
                 onChanged: (v) => setState(() => cat = v),
@@ -416,7 +417,7 @@ class _AdminPageState extends State<AdminPage> {
       );
 
   Widget _products() => _section(
-        'Search products',
+        'Search products'.tr,
         const [('all', 'All'), ('active', 'Active'), ('inactive', 'Inactive'), ('low', 'Low stock'), ('out', 'Out of stock')],
         (l) {
           final rows = l.map((e) => Product.fromMap(e)).where((p) {
@@ -429,10 +430,10 @@ class _AdminPageState extends State<AdminPage> {
           }).toList();
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             Row(children: [
-              Expanded(child: Text('${rows.length} product(s)', style: const TextStyle(color: muted))),
-              FilledButton.icon(style: _btn, onPressed: () => _form(), icon: const Icon(Icons.add, size: 18), label: const Text('Add Product')),
+              Expanded(child: Text('{n} product(s)'.trf({'n': rows.length}), style: const TextStyle(color: muted))),
+              FilledButton.icon(style: _btn, onPressed: () => _form(), icon: const Icon(Icons.add, size: 18), label: Text('Add Product'.tr)),
             ]),
-            if (rows.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No products', style: TextStyle(color: muted)))),
+            if (rows.isEmpty) Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No products'.tr, style: TextStyle(color: muted)))),
             for (final p in rows) _productRow(p),
           ]);
         },
@@ -465,7 +466,7 @@ class _AdminPageState extends State<AdminPage> {
         data: {'full_name': d['name'], 'company': 'PoPack'},
       );
       final uid = res.user?.id;
-      if (uid == null) throw const AuthException('Could not create the account');
+      if (uid == null) throw AuthException('Could not create the account'.tr);
 
       await Future.delayed(const Duration(milliseconds: 800));
       if (adminRefresh != null && sb.auth.currentUser?.id != adminId) {
@@ -486,14 +487,14 @@ class _AdminPageState extends State<AdminPage> {
         ok = p?['role'] == 'admin';
       }
       say(ok
-          ? 'Admin account created'
-          : 'Account created, but it could not be made an admin${lastErr != null ? ': $lastErr' : ''}');
+          ? 'Admin account created'.tr
+          : 'Account created, but it could not be made an admin{e}'.trf({'e': lastErr != null ? ': $lastErr' : ''}));
     } on AuthException catch (e) {
       say(e.message);
     } on PostgrestException catch (e) {
       say(e.message);
     } catch (e) {
-      say('Failed: $e');
+      say('Failed: {e}'.trf({'e': e}));
     } finally {
       await tmp.dispose();
       authLocked = false;
@@ -502,7 +503,7 @@ class _AdminPageState extends State<AdminPage> {
   }
 
   Widget _users() => _section(
-        'Search name / company',
+        'Search name / company'.tr,
         const [('all', 'All'), ('admin', 'Admin'), ('customer', 'Customer')],
         (l) {
           final me = sb.auth.currentUser?.id;
@@ -514,10 +515,10 @@ class _AdminPageState extends State<AdminPage> {
           }).toList();
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             Row(children: [
-              Expanded(child: Text('${rows.length} user(s)', style: const TextStyle(color: muted))),
-              FilledButton.icon(style: _btn, onPressed: _addAdmin, icon: const Icon(Icons.person_add_alt, size: 18), label: const Text('Add Admin')),
+              Expanded(child: Text('{n} user(s)'.trf({'n': rows.length}), style: const TextStyle(color: muted))),
+              FilledButton.icon(style: _btn, onPressed: _addAdmin, icon: const Icon(Icons.person_add_alt, size: 18), label: Text('Add Admin'.tr)),
             ]),
-            if (rows.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No users', style: TextStyle(color: muted)))),
+            if (rows.isEmpty) Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No users'.tr, style: TextStyle(color: muted)))),
             for (final u in rows) _userRow(u, me),
           ]);
         },
@@ -533,18 +534,18 @@ class _AdminPageState extends State<AdminPage> {
         leading: CircleAvatar(
             backgroundColor: isAdmin ? const Color(0x1A1F3A8A) : const Color(0x1AE53935),
             child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: TextStyle(color: isAdmin ? navy : brand, fontWeight: FontWeight.w800))),
-        title: Text('${name.isEmpty ? '-' : name}${u['id'] == me ? ' (You)' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text('${name.isEmpty ? '-' : name}${u['id'] == me ? ' (${'You'.tr})' : ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('${u['company'] ?? '-'} • ${u['phone'] ?? '-'}'),
         trailing: isAdmin
-            ? _pill('Admin', navy)
-            : (u['status'] == 'approved' ? _pill('Customer', muted) : _pill('Blocked', Colors.red)),
+            ? _pill('Admin'.tr, navy)
+            : (u['status'] == 'approved' ? _pill('Customer'.tr, muted) : _pill('Blocked'.tr, Colors.red)),
       ),
     );
   }
 
   // ================= REPORT (simple table) =================
   Widget _hdr(String t, {int flex = 1, bool right = false}) =>
-      Expanded(flex: flex, child: Text(t, textAlign: right ? TextAlign.right : TextAlign.left, style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)));
+      Expanded(flex: flex, child: Text(t.tr, textAlign: right ? TextAlign.right : TextAlign.left, style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)));
 
   Widget _kpi(String label, String value, {int flex = 1}) => Expanded(
         flex: flex,
@@ -556,7 +557,7 @@ class _AdminPageState extends State<AdminPage> {
       );
 
   Widget _report() => _section(
-        'Search products',
+        'Search products'.tr,
         const [('all', 'All time'), ('today', 'Today'), ('7d', '7 days'), ('30d', '30 days')],
         (l) {
           final now = DateTime.now();
@@ -590,9 +591,9 @@ class _AdminPageState extends State<AdminPage> {
               padding: const EdgeInsets.all(16),
               decoration: cardDeco(12),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _kpi('Revenue', rpShort(totalAmt), flex: 3),
-                _kpi('Items sold', nf(totalQty), flex: 2),
-                _kpi('Orders', '$orderCount', flex: 2),
+                _kpi('Revenue'.tr, rpShort(totalAmt), flex: 3),
+                _kpi('Items sold'.tr, nf(totalQty), flex: 2),
+                _kpi('Orders'.tr, '$orderCount', flex: 2),
               ]),
             ),
             const SizedBox(height: 12),
@@ -603,9 +604,9 @@ class _AdminPageState extends State<AdminPage> {
                 Container(
                   color: bg,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  child: Row(children: [_hdr('PRODUCT', flex: 5), _hdr('SOLD', flex: 2, right: true), _hdr('REVENUE', flex: 4, right: true)]),
+                  child: Row(children: [_hdr('PRODUCT'.tr, flex: 5), _hdr('SOLD'.tr, flex: 2, right: true), _hdr('REVENUE'.tr, flex: 4, right: true)]),
                 ),
-                if (rows.isEmpty) const Padding(padding: EdgeInsets.all(28), child: Text('No sales data yet', style: TextStyle(color: muted))),
+                if (rows.isEmpty) Padding(padding: EdgeInsets.all(28), child: Text('No sales data yet'.tr, style: TextStyle(color: muted))),
                 for (var k = 0; k < rows.length; k++) ...[
                   if (k > 0) const Divider(height: 1, color: line),
                   Padding(
@@ -647,7 +648,7 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(_titles[widget.section] ?? 'Admin'), centerTitle: false, automaticallyImplyLeading: false),
+        appBar: AppBar(title: Text((_titles[widget.section] ?? 'Admin'.tr).tr), centerTitle: false, automaticallyImplyLeading: false),
         body: _wrap(switch (widget.section) {
           'products' => _products(),
           'users' => _users(),
@@ -672,37 +673,37 @@ class _AdminFormState extends State<_AdminForm> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Add Admin Account'),
+        title: Text('Add Admin Account'.tr),
         content: SizedBox(
           width: 400,
           child: Form(
             key: key,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextFormField(controller: name, decoration: _d('Full name'), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+              TextFormField(controller: name, decoration: _d('Full name'.tr), validator: (v) => (v == null || v.trim().isEmpty) ? 'Required'.tr : null),
               const SizedBox(height: 12),
               TextFormField(
                   controller: email,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: _d('Email'),
-                  validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '') ? null : 'Invalid email format'),
+                  decoration: _d('Email'.tr),
+                  validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '') ? null : 'Invalid email format'.tr),
               const SizedBox(height: 12),
               TextFormField(
                   controller: pass,
                   obscureText: true,
-                  decoration: _d('Password (min. 8 characters)'),
-                  validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null),
+                  decoration: _d('Password (min. 8 characters)'.tr),
+                  validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters'.tr : null),
             ]),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel'.tr)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: brand),
             onPressed: () {
               if (!key.currentState!.validate()) return;
               Navigator.pop(context, {'name': name.text.trim(), 'email': email.text.trim(), 'password': pass.text});
             },
-            child: const Text('Create Admin'),
+            child: Text('Create Admin'.tr),
           ),
         ],
       );

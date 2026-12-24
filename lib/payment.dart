@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,7 +12,7 @@ Future<bool> uploadPaymentProof(BuildContext context, String orderId) async {
   try {
     f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 1600);
   } catch (e) {
-    if (context.mounted) toast(context, 'Could not open the gallery: $e');
+    if (context.mounted) toast(context, 'Could not open the gallery: {e}'.trf({'e': e}));
     return false;
   }
   if (f == null) return false;
@@ -29,10 +30,10 @@ Future<bool> uploadPaymentProof(BuildContext context, String orderId) async {
           fileOptions: FileOptions(contentType: f.mimeType ?? 'image/${ext == 'jpg' ? 'jpeg' : ext}'),
         );
     await sb.rpc('submit_payment_proof', params: {'oid': orderId, 'proof_path': path});
-    if (context.mounted) toast(context, 'Payment proof sent, waiting for admin confirmation');
+    if (context.mounted) toast(context, 'Payment proof sent, waiting for admin confirmation'.tr);
     return true;
   } on StorageException catch (e) {
-    if (context.mounted) toast(context, 'Upload failed: ${e.message}');
+    if (context.mounted) toast(context, 'Upload failed: {e}'.trf({'e': e.message}));
   } on PostgrestException catch (e) {
     if (path != null) {
       try {
@@ -41,7 +42,7 @@ Future<bool> uploadPaymentProof(BuildContext context, String orderId) async {
     }
     if (context.mounted) toast(context, e.message);
   } catch (e) {
-    if (context.mounted) toast(context, 'Failed: $e');
+    if (context.mounted) toast(context, 'Failed: {e}'.trf({'e': e}));
   }
   return false;
 }
@@ -50,7 +51,7 @@ Future<String?> _signedUrl(BuildContext c, String path) async {
   try {
     return await sb.storage.from(_bucket).createSignedUrl(path, 600);
   } catch (e) {
-    if (c.mounted) toast(c, 'Could not load the proof: $e');
+    if (c.mounted) toast(c, 'Could not load the proof: {e}'.trf({'e': e}));
     return null;
   }
 }
@@ -70,7 +71,7 @@ Future<void> showProofDialog(BuildContext context, String path) async {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
             child: Row(children: [
-              const Expanded(child: Text('Payment proof', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              Expanded(child: Text('Payment proof'.tr, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
               IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(d)),
             ]),
           ),
@@ -80,7 +81,7 @@ Future<void> showProofDialog(BuildContext context, String path) async {
                 url,
                 fit: BoxFit.contain,
                 loadingBuilder: (_, child, p) => p == null ? child : const SizedBox(height: 200, child: Center(child: CircularProgressIndicator())),
-                errorBuilder: (_, __, ___) => const SizedBox(height: 200, child: Center(child: Text('The image could not be loaded'))),
+                errorBuilder: (_, __, ___) => SizedBox(height: 200, child: Center(child: Text('The image could not be loaded'.tr))),
               ),
             ),
           ),

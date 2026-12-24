@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import '../skeleton.dart';
 import '../core.dart';
@@ -58,7 +59,7 @@ class _ProductPageState extends State<ProductPage> {
   Widget _chip(String label, bool sel, VoidCallback onTap) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: ChoiceChip(
-          label: Text(label),
+          label: Text(label.tr),
           selected: sel,
           showCheckmark: false,
           onSelected: (_) => onTap(),
@@ -74,7 +75,7 @@ class _ProductPageState extends State<ProductPage> {
         value: v,
         child: Row(children: [
           SizedBox(width: 24, child: sort == v ? const Icon(Icons.check, size: 18, color: brand) : null),
-          Text(t, style: TextStyle(fontWeight: sort == v ? FontWeight.w700 : FontWeight.w400)),
+          Text(t.tr, style: TextStyle(fontWeight: sort == v ? FontWeight.w700 : FontWeight.w400)),
         ]),
       );
 
@@ -84,11 +85,11 @@ class _ProductPageState extends State<ProductPage> {
         height: 46,
         decoration: cardDeco(12),
         child: PopupMenuButton<String>(
-          tooltip: 'Filter & urutkan',
+          tooltip: 'Filter & sort'.tr,
           icon: Icon(Icons.tune, color: sort == 'new' ? ink : brand),
           onSelected: (v) => setState(() => sort = v),
           itemBuilder: (_) => [
-            _opt('new', 'Terbaru'),
+            _opt('new', 'Newest'),
             _opt('low', 'Price: low to high'),
             _opt('high', 'Price: high to low'),
             _opt('name', 'Name A–Z'),
@@ -107,7 +108,7 @@ class _ProductPageState extends State<ProductPage> {
             ),
             const SizedBox(width: 10),
             Expanded(child: Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: ink))),
-            Text('$count product(s)', style: const TextStyle(color: muted, fontSize: 12.5)),
+            Text('{n} product(s)'.trf({'n': count}), style: const TextStyle(color: muted, fontSize: 12.5)),
           ]),
         ),
       );
@@ -118,14 +119,14 @@ class _ProductPageState extends State<ProductPage> {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Text('${list.length} product(s)', style: const TextStyle(color: muted, fontSize: 13)),
+          child: Text('{n} product(s)'.trf({'n': list.length}), style: const TextStyle(color: muted, fontSize: 13)),
         ),
       ),
     ];
     if (list.isEmpty) {
-      out.add(const SliverFillRemaining(
+      out.add(SliverFillRemaining(
         hasScrollBody: false,
-        child: EmptyState(Icons.search_off, 'No products found', sub: 'Try another keyword or category'),
+        child: EmptyState(Icons.search_off, 'No products found'.tr, sub: 'Try another keyword or category'.tr),
       ));
       return out;
     }
@@ -138,7 +139,7 @@ class _ProductPageState extends State<ProductPage> {
       final favList = list.where((p) => favs.has(p.id)).toList();
       final used = <String>{...favList.map((e) => e.id)};
       if (favList.isNotEmpty) {
-        out..add(_catHeader('Favorit', favList.length, icon: Icons.favorite, iconColor: brand))..add(grid(favList));
+        out..add(_catHeader('Favorites'.tr, favList.length, icon: Icons.favorite, iconColor: brand))..add(grid(favList));
       }
       for (final c in catList) {
         final items = list.where((p) => p.categoryId == c['id'] && !used.contains(p.id)).toList();
@@ -147,7 +148,7 @@ class _ProductPageState extends State<ProductPage> {
         out..add(_catHeader('${c['name']}', items.length))..add(grid(items));
       }
       final rest = list.where((p) => !used.contains(p.id)).toList();
-      if (rest.isNotEmpty) out..add(_catHeader('Lainnya', rest.length))..add(grid(rest));
+      if (rest.isNotEmpty) out..add(_catHeader('Others'.tr, rest.length))..add(grid(rest));
     }
     out.add(const SliverToBoxAdapter(child: SizedBox(height: 24)));
     return out;
@@ -155,7 +156,7 @@ class _ProductPageState extends State<ProductPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.title ?? 'Products')),
+        appBar: AppBar(title: Text(widget.title ?? 'Products'.tr)),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -176,7 +177,7 @@ class _ProductPageState extends State<ProductPage> {
                   builder: (_, s) {
                     final l = s.data ?? [];
                     return ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-                      _chip('All', cat == null, () => setState(() => cat = null)),
+                      _chip('All'.tr, cat == null, () => setState(() => cat = null)),
                       for (final c in l) _chip(c['name'], cat == c['id'], () => setState(() => cat = c['id'])),
                     ]);
                   },
@@ -188,7 +189,7 @@ class _ProductPageState extends State<ProductPage> {
                   builder: (_, __) => FutureBuilder<List<Product>>(
                     future: fut,
                     builder: (_, s) {
-                      if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
+                      if (s.hasError) return Center(child: Text('Failed to load: {e}'.trf({'e': s.error})));
                       if (!s.hasData) return const ProductGridSkeleton();
                       final list = _apply(s.data!);
                       return FutureBuilder<List>(

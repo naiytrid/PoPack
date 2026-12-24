@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
@@ -30,10 +31,10 @@ class _AuthPageState extends State<AuthPage> {
 
   String _msg(String m) {
     final s = m.toLowerCase();
-    if (s.contains('invalid login')) return 'Wrong email or password';
-    if (s.contains('already registered')) return 'This email is already registered, please sign in';
-    if (s.contains('rate limit')) return 'Too many attempts, please try again later';
-    if (s.contains('password')) return 'Password must be at least 8 characters';
+    if (s.contains('invalid login')) return 'Wrong email or password'.tr;
+    if (s.contains('already registered')) return 'This email is already registered, please sign in'.tr;
+    if (s.contains('rate limit')) return 'Too many attempts, please try again later'.tr;
+    if (s.contains('password')) return 'Password must be at least 8 characters'.tr;
     return m;
   }
 
@@ -52,10 +53,10 @@ class _AuthPageState extends State<AuthPage> {
         });
         if (!mounted) return;
         if (res.session != null) {
-          toast(context, 'Registration successful, welcome!');
+          toast(context, 'Registration successful, welcome!'.tr);
           Navigator.pop(context);
         } else {
-          toast(context, 'Registration successful. Please sign in.');
+          toast(context, 'Registration successful. Please sign in.'.tr);
           setState(() => login = true);
         }
       }
@@ -77,7 +78,7 @@ class _AuthPageState extends State<AuthPage> {
         controller: c,
         obscureText: pw && hide,
         keyboardType: k,
-        validator: v ?? (x) => (x == null || x.trim().isEmpty) ? '$label is required' : null,
+        validator: v ?? (x) => (x == null || x.trim().isEmpty) ? '{f} is required'.trf({'f': label}) : null,
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: Icon(icon, size: 20),
@@ -142,33 +143,33 @@ class _AuthPageState extends State<AuthPage> {
                     key: form,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
-                        _tab('Sign In', login, () => setState(() => login = true)),
-                        _tab('Sign Up', !login, () => setState(() => login = false)),
+                        _tab('Sign In'.tr, login, () => setState(() => login = true)),
+                        _tab('Sign Up'.tr, !login, () => setState(() => login = false)),
                       ]),
                       const SizedBox(height: 22),
-                      Text(login ? 'Welcome back' : 'Create a new account',
+                      Text(login ? 'Welcome back'.tr : 'Create a new account'.tr,
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ink)),
                       const SizedBox(height: 4),
                       Text(
                           login
-                              ? 'Sign in to order packaging and track your order status.'
-                              : 'Register your company to start ordering packaging.',
+                              ? 'Sign in to order packaging and track your order status.'.tr
+                              : 'Register your company to start ordering packaging.'.tr,
                           style: const TextStyle(color: muted, height: 1.4, fontSize: 13.5)),
                       const SizedBox(height: 20),
                       if (!login) ...[
-                        _field(name, 'Full name', Icons.person_outline),
-                        _field(company, 'Company', Icons.business_outlined),
-                        _field(phone, 'No. HP', Icons.phone_outlined, k: TextInputType.phone),
+                        _field(name, 'Full name'.tr, Icons.person_outline),
+                        _field(company, 'Company'.tr, Icons.business_outlined),
+                        _field(phone, 'Phone number'.tr, Icons.phone_outlined, k: TextInputType.phone),
                       ],
-                      _field(email, 'Email', Icons.mail_outline, k: TextInputType.emailAddress, v: (x) {
+                      _field(email, 'Email'.tr, Icons.mail_outline, k: TextInputType.emailAddress, v: (x) {
                         final t = x?.trim() ?? '';
-                        if (t.isEmpty) return 'Email is required';
-                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Invalid email format';
+                        if (t.isEmpty) return 'Email is required'.tr;
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'Invalid email format'.tr;
                         return null;
                       }),
-                      _field(pass, login ? 'Password' : 'Password (minimum 8 characters)', Icons.lock_outline, pw: true, v: (x) {
-                        if (x == null || x.isEmpty) return 'Password is required';
-                        if (x.length < 8) return 'Password must be at least 8 characters';
+                      _field(pass, login ? 'Password'.tr : 'Password (minimum 8 characters)'.tr, Icons.lock_outline, pw: true, v: (x) {
+                        if (x == null || x.isEmpty) return 'Password is required'.tr;
+                        if (x.length < 8) return 'Password must be at least 8 characters'.tr;
                         return null;
                       }),
                       const SizedBox(height: 4),
@@ -180,15 +181,15 @@ class _AuthPageState extends State<AuthPage> {
                         onPressed: busy ? null : submit,
                         child: busy
                             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                            : Text(login ? 'Sign In' : 'Sign Up', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                            : Text(login ? 'Sign In'.tr : 'Sign Up'.tr, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(height: 16),
                       Center(
                         child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                          Text(login ? 'Don\'t have an account? ' : 'Already have an account? ', style: const TextStyle(color: muted, fontSize: 13.5)),
+                          Text(login ? 'Don\'t have an account? '.tr : 'Already have an account? '.tr, style: const TextStyle(color: muted, fontSize: 13.5)),
                           GestureDetector(
                             onTap: () => setState(() => login = !login),
-                            child: Text(login ? 'Sign Up' : 'Sign In', style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            child: Text(login ? 'Sign Up'.tr : 'Sign In'.tr, style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 13.5)),
                           ),
                         ]),
                       ),
@@ -196,10 +197,10 @@ class _AuthPageState extends State<AuthPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.lock_outline, size: 14, color: muted),
                   SizedBox(width: 6),
-                  Text('Your data is stored securely', style: TextStyle(color: muted, fontSize: 12.5)),
+                  Text('Your data is stored securely'.tr, style: TextStyle(color: muted, fontSize: 12.5)),
                 ]),
               ]),
             ),

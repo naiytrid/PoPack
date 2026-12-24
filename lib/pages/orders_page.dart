@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'dart:async';
 import '../skeleton.dart';
 import 'package:flutter/material.dart';
@@ -139,15 +140,15 @@ Future<bool> cancelOrder(BuildContext context, Map o) async {
   if (reason == null || !context.mounted) return false;
   final ok = await confirmAction(
     context,
-    title: direct ? 'Cancel this order?' : 'Request cancellation?',
-    message: direct ? 'The order is cancelled right away and the stock is returned.' : 'Your request will be sent to the admin for approval.',
-    confirmText: direct ? 'Yes, cancel' : 'Yes, request',
+    title: direct ? 'Cancel this order?'.tr : 'Request cancellation?'.tr,
+    message: direct ? 'The order is cancelled right away and the stock is returned.'.tr : 'Your request will be sent to the admin for approval.'.tr,
+    confirmText: direct ? 'Yes, cancel'.tr : 'Yes, request'.tr,
     danger: true,
   );
   if (!ok || !context.mounted) return false;
   try {
     await sb.rpc('request_cancel', params: {'oid': o['id'], 'reason': reason});
-    if (context.mounted) toast(context, direct ? 'Order cancelled' : 'Cancellation request sent, waiting for admin approval');
+    if (context.mounted) toast(context, direct ? 'Order cancelled'.tr : 'Cancellation request sent, waiting for admin approval'.tr);
     return true;
   } on PostgrestException catch (e) {
     if (context.mounted) toast(context, e.message);
@@ -181,13 +182,13 @@ class _ReasonSheetState extends State<_ReasonSheet> {
 
   void _submit() {
     if (sel == null) {
-      setState(() => err = 'Choose one reason');
+      setState(() => err = 'Choose one reason'.tr);
       return;
     }
     if (sel == 'Other') {
       final t = other.text.trim();
       if (t.length < 5) {
-        setState(() => err = 'Write your reason (at least 5 characters)');
+        setState(() => err = 'Write your reason (at least 5 characters)'.tr);
         return;
       }
       Navigator.pop(context, 'Other: $t');
@@ -213,7 +214,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
             child: Icon(on ? Icons.radio_button_checked : Icons.radio_button_unchecked, key: ValueKey(on), color: on ? brand : muted, size: 22),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text(r, style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: ink, height: 1.3))),
+          Expanded(child: Text(r.tr, style: TextStyle(fontSize: 14, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: ink, height: 1.3))),
         ]),
       ),
     );
@@ -226,10 +227,10 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              Text(widget.direct ? 'Cancel this order?' : 'Request cancellation', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(widget.direct ? 'Cancel this order?'.tr : 'Request cancellation'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(
-                widget.direct ? 'Choose a reason. The order is cancelled right away.' : 'Choose a reason. An admin will review your request.',
+                widget.direct ? 'Choose a reason. The order is cancelled right away.'.tr : 'Choose a reason. An admin will review your request.'.tr,
                 style: const TextStyle(color: muted, fontSize: 13, height: 1.35),
               ),
               const SizedBox(height: 10),
@@ -243,7 +244,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
                     maxLines: 3,
                     maxLength: 200,
                     decoration: InputDecoration(
-                      hintText: 'Write your reason...',
+                      hintText: 'Write your reason...'.tr,
                       filled: true,
                       fillColor: bg,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
@@ -253,13 +254,13 @@ class _ReasonSheetState extends State<_ReasonSheet> {
               if (err != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(err!, style: const TextStyle(color: Colors.red, fontSize: 12.5))),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: const Text('Back'))),
+                Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: Text('Back'.tr))),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: Colors.red, minimumSize: const Size.fromHeight(48)),
                     onPressed: _submit,
-                    child: Text(widget.direct ? 'Cancel Order' : 'Send Request'),
+                    child: Text(widget.direct ? 'Cancel Order'.tr : 'Send Request'.tr),
                   ),
                 ),
               ]),
@@ -330,7 +331,7 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget _chip(String label, bool sel, VoidCallback onTap) => Padding(
         padding: const EdgeInsets.only(right: 6),
         child: ChoiceChip(
-          label: Text(label),
+          label: Text(label.tr),
           selected: sel,
           showCheckmark: false,
           onSelected: (_) {
@@ -352,12 +353,12 @@ class _OrdersPageState extends State<OrdersPage> {
               decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: cardShadow),
               child: const Icon(Icons.receipt_long_outlined, size: 52, color: brand)),
           const SizedBox(height: 16),
-          const Text('Sign in to see your order history', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          Text('Sign in to see your order history'.tr, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: brand, minimumSize: const Size(220, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthPage())),
-            child: const Text('Sign In / Sign Up'),
+            child: Text('Sign In / Sign Up'.tr),
           ),
         ]),
       );
@@ -366,13 +367,13 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget build(BuildContext context) {
     final logged = sb.auth.currentUser != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Order History'), centerTitle: false, automaticallyImplyLeading: false),
+      appBar: AppBar(title: Text('Order History'.tr), centerTitle: false, automaticallyImplyLeading: false),
       body: !logged
           ? _login()
           : FutureBuilder<List>(
               future: fut,
               builder: (_, s) {
-                if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
+                if (s.hasError) return Center(child: Text('Failed to load: {e}'.trf({'e': s.error})));
                 if (!s.hasData) return const CardListSkeleton();
                 final all = s.data!;
                 final rows = all.where((o) => _match(flt, o['status'])).toList();
@@ -386,7 +387,7 @@ class _OrdersPageState extends State<OrdersPage> {
                         height: 54,
                         child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 10, 12, 8), children: [
                           for (final f in _filters)
-                            _chip(f.$1 != 'all' && cnt(f.$1) > 0 ? '${f.$2} (${cnt(f.$1)})' : f.$2, flt == f.$1, () => setState(() => flt = f.$1)),
+                            _chip(f.$1 != 'all' && cnt(f.$1) > 0 ? '${f.$2.tr} (${cnt(f.$1)})' : f.$2, flt == f.$1, () => setState(() => flt = f.$1)),
                         ]),
                       ),
                       Expanded(
@@ -398,14 +399,14 @@ class _OrdersPageState extends State<OrdersPage> {
                           child: rows.isEmpty
                               ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
                                   const SizedBox(height: 60),
-                                  EmptyState(Icons.receipt_long_outlined, flt == 'all' ? 'No orders yet' : 'No orders with this status',
-                                      sub: flt == 'all' ? 'Your orders will appear here' : null),
+                                  EmptyState(Icons.receipt_long_outlined, flt == 'all' ? 'No orders yet'.tr : 'No orders with this status'.tr,
+                                      sub: flt == 'all' ? 'Your orders will appear here'.tr : null),
                                   if (flt == 'all')
                                     Center(
                                       child: OutlinedButton(
                                         style: OutlinedButton.styleFrom(foregroundColor: brand, side: const BorderSide(color: brand)),
                                         onPressed: () => HomeShell.tab.value = 1,
-                                        child: const Text('Browse Products'),
+                                        child: Text('Browse Products'.tr),
                                       ),
                                     ),
                                 ])
@@ -493,7 +494,7 @@ class _OrderTile extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Order #${_code(o)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    Text('Order #{c}'.trf({'c': _code(o)}), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                     Text(_fmt(o['created_at']), style: const TextStyle(color: muted, fontSize: 12)),
                   ]),
                 ),
@@ -515,7 +516,7 @@ class _OrderTile extends StatelessWidget {
                       if (items.length > 1)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('+${items.length - 1} more product(s)', style: const TextStyle(color: navy, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                          child: Text('+{n} more product(s)'.trf({'n': items.length - 1}), style: const TextStyle(color: navy, fontSize: 12.5, fontWeight: FontWeight.w600)),
                         ),
                     ]),
                   ),
@@ -525,7 +526,7 @@ class _OrderTile extends StatelessWidget {
               color: bg,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text(shippingPending(o) ? 'Subtotal (shipping pending)' : 'Total (${items.length} product(s))', style: const TextStyle(color: muted, fontSize: 13)),
+                Text(shippingPending(o) ? 'Subtotal (shipping pending)'.tr : 'Total ({n} product(s))'.trf({'n': items.length}), style: const TextStyle(color: muted, fontSize: 13)),
                 Text(rp(_totalOf(o)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
               ]),
             ),
@@ -535,12 +536,12 @@ class _OrderTile extends StatelessWidget {
                 if (_needsProof(o))
                   TextButton(
                     onPressed: onUpload,
-                    child: Text(hasProof(o) ? 'Replace Proof' : 'Upload Proof',
+                    child: Text(hasProof(o) ? 'Replace Proof'.tr : 'Upload Proof'.tr,
                         style: const TextStyle(color: navy, fontWeight: FontWeight.w700)),
                   ),
                 if (_canCancel(o))
-                  TextButton(onPressed: onCancel, child: const Text('Request Cancel', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
-                TextButton(onPressed: onOpen, child: const Text('View Details', style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
+                  TextButton(onPressed: onCancel, child: Text('Request Cancel'.tr, style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700))),
+                TextButton(onPressed: onOpen, child: Text('View Details'.tr, style: TextStyle(color: brand, fontWeight: FontWeight.w700))),
               ]),
             ),
           ]),
@@ -622,7 +623,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), foregroundColor: brand, side: const BorderSide(color: brand)),
                 onPressed: pdfBusy ? null : onPrint,
                 icon: const Icon(Icons.print_outlined, size: 18),
-                label: const Text('Print'),
+                label: Text('Print'.tr),
               ),
             ),
             const SizedBox(width: 10),
@@ -633,7 +634,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 icon: pdfBusy
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.download_outlined, size: 18),
-                label: const Text('Download'),
+                label: Text('Download'.tr),
               ),
             ),
           ]),
@@ -655,14 +656,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final st = '${o['status']}';
     if (!canInvoice(st) && !canPrintReceipt(st)) return const SizedBox.shrink();
     return _card(
-      'Documents',
+      'Documents'.tr,
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (canInvoice(st))
-          _docRow('Invoice', 'Invoice with the final total, including shipping, and payment instructions.',
+          _docRow('Invoice'.tr, 'Invoice with the final total, including shipping, and payment instructions.'.tr,
               onPrint: () => _invoice(o, print: true), onDownload: () => _invoice(o, print: false)),
         if (canInvoice(st) && canPrintReceipt(st)) const Divider(height: 28, color: line),
         if (canPrintReceipt(st))
-          _docRow('Order receipt', 'Official proof of your approved order, for your records.',
+          _docRow('Order receipt'.tr, 'Official proof of your approved order, for your records.'.tr,
               onPrint: () => _pdf(o, print: true), onDownload: () => _pdf(o, print: false)),
       ]),
     );
@@ -682,31 +683,31 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final has = hasProof(o) && path != null && path.isNotEmpty;
     final rejected = o['payment_status'] == 'rejected';
     return _card(
-      'Payment',
+      'Payment'.tr,
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: brand.withAlpha(14), borderRadius: BorderRadius.circular(10)),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('Amount to transfer', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text('Amount to transfer'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
             Text(rp(grandTotal(o)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: brand)),
           ]),
         ),
         const SizedBox(height: 4),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 4, bottom: 10),
-          child: Text('Please transfer exactly this amount (products + shipping).', style: TextStyle(color: muted, fontSize: 12.5)),
+          child: Text('Please transfer exactly this amount (products + shipping).'.tr, style: TextStyle(color: muted, fontSize: 12.5)),
         ),
-        _bankLine('Beneficiary', bankBeneficiary),
-        _bankLine('Bank', bankName),
-        _bankLine('Account number', bankAccountNo),
+        _bankLine('Beneficiary'.tr, bankBeneficiary),
+        _bankLine('Bank'.tr, bankName),
+        _bankLine('Account number'.tr, bankAccountNo),
         if (rejected) ...[
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: const Color(0x1ADC2626), borderRadius: BorderRadius.circular(10)),
             child: Text(
-              'Your last payment proof was rejected${'${o['payment_note'] ?? ''}'.isEmpty ? '' : ': ${o['payment_note']}'}. Please upload a new one.',
+              'Your last payment proof was rejected{r}. Please upload a new one.'.trf({'r': '${o['payment_note'] ?? ''}'.isEmpty ? '' : ': ${o['payment_note']}'}),
               style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12.5, height: 1.4),
             ),
           ),
@@ -714,8 +715,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         const SizedBox(height: 8),
         Text(
           has
-              ? 'Proof uploaded, waiting for the admin to confirm. You can replace it if there was a mistake, but the order can no longer be cancelled.'
-              : 'After paying, upload a photo of your payment proof. You can still cancel the order until you upload it.',
+              ? 'Proof uploaded, waiting for the admin to confirm. You can replace it if there was a mistake, but the order can no longer be cancelled.'.tr
+              : 'After paying, upload a photo of your payment proof. You can still cancel the order until you upload it.'.tr,
           style: const TextStyle(color: muted, fontSize: 13, height: 1.4),
         ),
         const SizedBox(height: 12),
@@ -725,7 +726,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: navy),
                 onPressed: () => showProofDialog(context, path),
-                child: const Text('View proof'),
+                child: Text('View proof'.tr),
               ),
             ),
             const SizedBox(width: 10),
@@ -737,7 +738,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                 await uploadPaymentProof(context, '${o['id']}');
                 _reload();
               },
-              child: Text(has ? 'Replace proof' : 'Upload proof'),
+              child: Text(has ? 'Replace proof'.tr : 'Upload proof'.tr),
             ),
           ),
         ]),
@@ -749,7 +750,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final delivery = isDelivery(o);
     final fee = shippingFeeOf(o) ?? 0;
     return _card(
-      'Receiving method',
+      'Receiving method'.tr,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(delivery ? Icons.local_shipping_outlined : Icons.store_mall_directory_outlined, size: 20, color: navy),
@@ -766,16 +767,16 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: const Color(0x1AF59E0B), borderRadius: BorderRadius.circular(10)),
-            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
               SizedBox(width: 8),
-              Expanded(child: Text(deliveryNotice, style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5, height: 1.4))),
+              Expanded(child: Text(deliveryNotice.tr, style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5, height: 1.4))),
             ]),
           ),
         ],
         if (delivery && !shippingPending(o)) ...[
           const SizedBox(height: 8),
-          Text('Shipping fee set by admin: ${rp(fee)}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Text('Shipping fee set by admin: {f}'.trf({'f': rp(fee)}), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
         ],
       ]),
     );
@@ -793,9 +794,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(statusLabel[s] ?? s, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(statusText(s), style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 2),
-            Text(_hint[s] ?? '', style: const TextStyle(color: ink, fontSize: 13, height: 1.35)),
+            Text(_hint[s]?.tr ?? '', style: const TextStyle(color: ink, fontSize: 13, height: 1.35)),
             const SizedBox(height: 6),
             Text('#${_code(o)}  •  ${_fmt(o['created_at'])}', style: const TextStyle(color: muted, fontSize: 12)),
           ]),
@@ -807,7 +808,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   Widget _items(Map o) {
     final items = o['order_items'] as List;
     return _card(
-      'Ordered products',
+      'Ordered products'.tr,
       Column(children: [
         for (var k = 0; k < items.length; k++) ...[
           if (k > 0) const Divider(height: 20, color: line),
@@ -827,20 +828,20 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         ],
         const Divider(height: 24, color: line),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Products', style: TextStyle(color: muted)),
+          Text('Products'.tr, style: TextStyle(color: muted)),
           Text(rp(itemsTotal(o)), style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Shipping', style: TextStyle(color: muted)),
+          Text('Shipping'.tr, style: TextStyle(color: muted)),
           Text(
-            !isDelivery(o) ? 'Free (pickup)' : (shippingPending(o) ? 'Waiting for admin' : rp(shippingFeeOf(o) ?? 0)),
+            !isDelivery(o) ? 'Free (pickup)'.tr : (shippingPending(o) ? 'Waiting for admin'.tr : rp(shippingFeeOf(o) ?? 0)),
             style: TextStyle(fontWeight: FontWeight.w600, color: shippingPending(o) ? const Color(0xFFEA580C) : ink),
           ),
         ]),
         const Divider(height: 24, color: line),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(shippingPending(o) ? 'Subtotal' : 'Total', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(shippingPending(o) ? 'Subtotal'.tr : 'Total'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
           Text(rp(_totalOf(o)), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: brand)),
         ]),
       ]),
@@ -865,9 +866,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           child: Padding(
             padding: EdgeInsets.only(bottom: last ? 0 : 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_stepLabel[s] ?? _prettyStep(s), style: TextStyle(fontWeight: last ? FontWeight.w800 : FontWeight.w600, color: last ? ink : muted, fontSize: 13.5)),
+              Text(_stepLabel[s]?.tr ?? _prettyStep(s), style: TextStyle(fontWeight: last ? FontWeight.w800 : FontWeight.w600, color: last ? ink : muted, fontSize: 13.5)),
               if (note.isNotEmpty)
-                Padding(padding: const EdgeInsets.only(top: 2), child: Text('Reason: $note', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35))),
+                Padding(padding: const EdgeInsets.only(top: 2), child: Text('Reason: {r}'.trf({'r': reasonText(note)}), style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35))),
               Text(_fmt(e['created_at']), style: const TextStyle(color: muted, fontSize: 12)),
             ]),
           ),
@@ -879,7 +880,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   Widget _timeline(Map o) {
     var log = _logOf(o);
     if (log.isEmpty) log = [{'status': o['status'], 'created_at': o['created_at']}];
-    return _card('Status history', Column(children: [for (var k = 0; k < log.length; k++) _step(log[k], last: k == log.length - 1)]));
+    return _card('Status history'.tr, Column(children: [for (var k = 0; k < log.length; k++) _step(log[k], last: k == log.length - 1)]));
   }
 
   Widget _rejectedNote(Map o) {
@@ -894,7 +895,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            'Your cancellation request was rejected by the admin. The order continues with status ${statusLabel['${o['status']}'] ?? ''}.',
+            'Your cancellation request was rejected by the admin. The order continues with status {s}.'.trf({'s': statusText('${o['status']}')}),
             style: const TextStyle(fontSize: 13, height: 1.4),
           ),
         ),
@@ -909,9 +910,9 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           final o = s.data;
           final status = o?['status'] as String?;
           return Scaffold(
-            appBar: AppBar(title: const Text('Order Details'), centerTitle: false),
+            appBar: AppBar(title: Text('Order Details'.tr), centerTitle: false),
             body: s.hasError
-                ? Center(child: Text('Failed to load: ${s.error}'))
+                ? Center(child: Text('Failed to load: {e}'.trf({'e': s.error})))
                 : o == null
                     ? const DetailSkeleton()
                     : Align(
@@ -923,8 +924,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             _rejectedNote(o),
                             if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (status == 'cancel_requested' || status == 'cancelled'))
                               _card(
-                                '${o['cancel_reason']}'.startsWith('Admin: ') ? 'Cancelled by admin' : 'Cancellation reason',
-                                Text('${o['cancel_reason']}'.replaceFirst('Admin: ', ''), style: const TextStyle(height: 1.4, fontSize: 13.5)),
+                                '${o['cancel_reason']}'.startsWith('Admin: ') ? 'Cancelled by admin'.tr : 'Cancellation reason'.tr,
+                                Text(reasonText('${o['cancel_reason']}'.replaceFirst('Admin: ', '')), style: const TextStyle(height: 1.4, fontSize: 13.5)),
                               ),
                             _items(o),
                             _deliveryCard(o),
@@ -950,7 +951,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           await cancelOrder(context, o);
                           _reload();
                         },
-                        child: const Text('Request Cancellation', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: Text('Request Cancellation'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   )

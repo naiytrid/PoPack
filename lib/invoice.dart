@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -49,7 +50,7 @@ String invoiceNumber(Map o) {
   return 'INV/$invoiceCode/${_roman[d.month - 1]}/$yy-${seq.toString().padLeft(4, '0')}';
 }
 
-String _rp(num n) => 'Rp ${nf(n)}';
+String _rp(num n) => 'Rp ${nfId(n)}';
 
 Future<Uint8List> buildInvoice(Map o) async {
   final who = (o['profiles'] as Map?) ?? const {};
@@ -113,7 +114,7 @@ Future<Uint8List> buildInvoice(Map o) async {
   final phoneTxt = '${o['ship_phone'] ?? who['phone'] ?? ''}'.trim();
   final rows = math.max(9, items.length);
   final receiving = isDelivery(o)
-      ? 'Delivery by company fleet${o['distance_km'] != null ? ' (est. ${fmtKm(o['distance_km'] as num)})' : ''}'
+      ? 'Delivery by company fleet${o['distance_km'] != null ? ' (est. ${((o['distance_km'] as num) * 10).round() / 10} km)' : ''}'
       : 'Pickup at $companyName';
 
   final doc = pw.Document(title: 'Invoice ${invoiceNumber(o)}', author: companyName);
@@ -182,7 +183,7 @@ Future<Uint8List> buildInvoice(Map o) async {
                 children: k < items.length
                     ? [
                         cell(_itemName(items[k])),
-                        cell(nf(items[k]['qty'] as num), align: pw.TextAlign.right),
+                        cell(nfId(items[k]['qty'] as num), align: pw.TextAlign.right),
                         cell('Pcs', align: pw.TextAlign.center),
                         cell(_rp(items[k]['price'] as num), align: pw.TextAlign.right),
                         cell(_rp((items[k]['qty'] as num) * (items[k]['price'] as num)), align: pw.TextAlign.right),
@@ -271,7 +272,7 @@ Future<void> downloadInvoice(BuildContext context, String orderId) async {
     final bytes = await buildInvoice(o);
     await Printing.sharePdf(bytes: bytes, filename: '${_file(o)}.pdf');
   } catch (e) {
-    if (context.mounted) toast(context, 'Could not create the invoice: $e');
+    if (context.mounted) toast(context, 'Could not create the invoice: {e}'.trf({'e': e}));
   }
 }
 
@@ -282,6 +283,6 @@ Future<void> printInvoice(BuildContext context, String orderId) async {
     final bytes = await buildInvoice(o);
     await Printing.layoutPdf(name: _file(o), onLayout: (_) async => bytes);
   } catch (e) {
-    if (context.mounted) toast(context, 'Could not print the invoice: $e');
+    if (context.mounted) toast(context, 'Could not print the invoice: {e}'.trf({'e': e}));
   }
 }

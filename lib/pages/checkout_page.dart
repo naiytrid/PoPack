@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
@@ -42,21 +43,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final value = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delivery address'),
+        title: Text('Delivery address'.tr),
         content: TextField(
           controller: c,
           autofocus: true,
           minLines: 3,
           maxLines: 5,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Street, number, RT/RW, village, district, city, province, postal code'),
+          decoration: InputDecoration(hintText: 'Street, number, RT/RW, village, district, city, province, postal code'.tr),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text('Cancel'.tr)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: brand),
             onPressed: () => Navigator.pop(d, c.text.trim()),
-            child: const Text('Save'),
+            child: Text('Save'.tr),
           ),
         ],
       ),
@@ -69,18 +70,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
     } on PostgrestException catch (e) {
       if (mounted) toast(context, e.message);
     } catch (e) {
-      if (mounted) toast(context, 'Failed: $e');
+      if (mounted) toast(context, 'Failed: {e}'.trf({'e': e}));
     }
   }
 
   Future<void> _place() async {
     final sel = _items;
     if (sel.isEmpty) {
-      toast(context, 'No products selected');
+      toast(context, 'No products selected'.tr);
       return;
     }
     if (method == 'delivery' && !hasDeliveryAddress(profile)) {
-      toast(context, 'Please add your delivery address first');
+      toast(context, 'Please add your delivery address first'.tr);
       return;
     }
     setState(() => busy = true);
@@ -92,7 +93,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       });
       if (widget.direct == null) cart.removeMany(sel);
       if (mounted) {
-        toast(context, 'Order submitted, waiting for admin approval');
+        toast(context, 'Order submitted, waiting for admin approval'.tr);
         Navigator.of(context).popUntil((r) => r.isFirst);
         HomeShell.tab.value = 2; // History tab
       }
@@ -148,18 +149,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   Widget _methodCard() => _card(
-        'Receiving method',
+        'Receiving method'.tr,
         Column(children: [
-          _methodTile('pickup', Icons.store_mall_directory_outlined, 'Pickup at PT Compotec', 'Free. Collect your order at our location.'),
+          _methodTile('pickup', Icons.store_mall_directory_outlined, 'Pickup at PT Compotec'.tr, 'Free. Collect your order at our location.'.tr),
           const SizedBox(height: 8),
-          _methodTile('delivery', Icons.local_shipping_outlined, 'Delivery by company fleet', 'Shipping fee is added by our admin after reviewing your order.'),
+          _methodTile('delivery', Icons.local_shipping_outlined, 'Delivery by company fleet'.tr, 'Shipping fee is added by our admin after reviewing your order.'.tr),
         ]),
       );
 
   Widget _addressCard() {
     if (method == 'pickup') {
       return _card(
-        'Pickup location',
+        'Pickup location'.tr,
         const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.store_mall_directory_outlined, size: 20, color: navy),
           SizedBox(width: 10),
@@ -177,7 +178,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final name = '${profile?['full_name'] ?? ''}'.trim();
     final phone = '${profile?['phone'] ?? ''}'.trim();
     return _card(
-      'Delivery address',
+      'Delivery address'.tr,
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(ok ? Icons.location_on_outlined : Icons.warning_amber_rounded, size: 20, color: ok ? navy : const Color(0xFFEA580C)),
         const SizedBox(width: 10),
@@ -189,18 +190,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   const SizedBox(height: 2),
                   Text(profileAddress(profile), style: const TextStyle(color: muted, fontSize: 12.5, height: 1.4)),
                 ])
-              : const Text('You have not added a delivery address yet.', style: TextStyle(color: muted, fontSize: 13, height: 1.4)),
+              : Text('You have not added a delivery address yet.'.tr, style: TextStyle(color: muted, fontSize: 13, height: 1.4)),
         ),
       ]),
       trailing: TextButton(
         onPressed: _editAddress,
-        child: Text(ok ? 'Change' : 'Add address', style: const TextStyle(color: brand, fontWeight: FontWeight.w700)),
+        child: Text(ok ? 'Change'.tr : 'Add address'.tr, style: const TextStyle(color: brand, fontWeight: FontWeight.w700)),
       ),
     );
   }
 
   Widget _productsCard(List<CartItem> items) => _card(
-        'Products (${items.length})',
+        'Products ({n})'.trf({'n': items.length}),
         Column(children: [
           for (var k = 0; k < items.length; k++) ...[
             if (k > 0) const Divider(height: 22, color: line),
@@ -221,7 +222,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(items[k].p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                   if (items[k].p.hasVariants)
-                    Text('Type: ${items[k].v.name}', style: const TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text('Type: {t}'.trf({'t': items[k].v.name}), style: const TextStyle(color: navy, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text('${nf(items[k].qty)} × ${rp(items[k].v.priceFor(items[k].qty))}', style: const TextStyle(color: muted, fontSize: 12.5)),
                 ]),
@@ -237,10 +238,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
         margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: const Color(0x1AF59E0B), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x55F59E0B))),
-        child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.info_outline, size: 18, color: Color(0xFFB45309)),
           SizedBox(width: 8),
-          Expanded(child: Text(deliveryNotice, style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5, height: 1.4))),
+          Expanded(child: Text(deliveryNotice.tr, style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5, height: 1.4))),
         ]),
       );
 
@@ -253,13 +254,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
 
   Widget _summaryCard() => _card(
-        'Order summary',
+        'Order summary'.tr,
         Column(children: [
-          _line('Products (${nf(_pcs)} pcs)', rp(_total)),
-          _line('Shipping', method == 'delivery' ? 'Set by admin after review' : 'Free (pickup)', vc: method == 'delivery' ? const Color(0xFFEA580C) : null),
+          _line('Products ({n} pcs)'.trf({'n': nf(_pcs)}), rp(_total)),
+          _line('Shipping'.tr, method == 'delivery' ? 'Set by admin after review'.tr : 'Free (pickup)'.tr, vc: method == 'delivery' ? const Color(0xFFEA580C) : null),
           const Divider(height: 20, color: line),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(method == 'delivery' ? 'Subtotal' : 'Total', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(method == 'delivery' ? 'Subtotal'.tr : 'Total'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(rp(_total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: brand)),
           ]),
         ]),
@@ -273,7 +274,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(method == 'delivery' ? 'Subtotal' : 'Total', style: const TextStyle(color: muted, fontSize: 12.5)),
+                Text(method == 'delivery' ? 'Subtotal'.tr : 'Total'.tr, style: const TextStyle(color: muted, fontSize: 12.5)),
                 Text(rp(_total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19, color: brand)),
               ]),
             ),
@@ -284,7 +285,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 onPressed: (busy || _items.isEmpty || (method == 'delivery' && !hasDeliveryAddress(profile))) ? null : _place,
                 child: busy
                     ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                    : const FittedBox(fit: BoxFit.scaleDown, child: Text('Place Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                    : FittedBox(fit: BoxFit.scaleDown, child: Text('Place Order'.tr, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
               ),
             ),
           ]),
@@ -297,9 +298,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
         builder: (_, __) {
           final items = _items;
           return Scaffold(
-            appBar: AppBar(title: const Text('Checkout')),
+            appBar: AppBar(title: Text('Checkout'.tr)),
             body: items.isEmpty
-                ? const Center(child: Text('No products selected', style: TextStyle(color: muted)))
+                ? Center(child: Text('No products selected'.tr, style: TextStyle(color: muted)))
                 : Align(
                     alignment: Alignment.topCenter,
                     child: ConstrainedBox(

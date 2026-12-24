@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core.dart';
@@ -82,11 +83,11 @@ class _HomeShellState extends State<HomeShell> {
       );
 
   List<_D> get _custDest => [
-        _d(Icons.home_outlined, Icons.home, 'Home'),
-        _d(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Products'),
-        _d(Icons.receipt_long_outlined, Icons.receipt_long, 'History'),
-        _D(_notifIcon(false), _notifIcon(true), 'Notifications'),
-        _d(Icons.person_outline, Icons.person, 'Account'),
+        _d(Icons.home_outlined, Icons.home, 'Home'.tr),
+        _d(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Products'.tr),
+        _d(Icons.receipt_long_outlined, Icons.receipt_long, 'History'.tr),
+        _D(_notifIcon(false), _notifIcon(true), 'Notifications'.tr),
+        _d(Icons.person_outline, Icons.person, 'Account'.tr),
       ];
 
   static final _adminDest = [
@@ -139,7 +140,7 @@ class _HomeShellState extends State<HomeShell> {
             indicatorColor: const Color(0x1AE53935),
             labelType: NavigationRailLabelType.all,
             selectedLabelTextStyle: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12),
-            destinations: [for (final x in d) NavigationRailDestination(icon: x.icon, selectedIcon: x.sel, label: Text(x.label))],
+            destinations: [for (final x in d) NavigationRailDestination(icon: x.icon, selectedIcon: x.sel, label: Text(x.label.tr))],
           ),
           const VerticalDivider(width: 1, color: line),
           Expanded(child: content),
@@ -154,7 +155,7 @@ class _HomeShellState extends State<HomeShell> {
             : FxBottomNav(
                 index: i,
                 onTap: on,
-                items: [for (final x in d) FxNavItem(x.icon, x.sel, x.label)],
+                items: [for (final x in d) FxNavItem(x.icon, x.sel, x.label.tr)],
               ),
       );
     }

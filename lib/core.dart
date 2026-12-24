@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -24,32 +25,38 @@ BoxDecoration cardDeco([double r = 12]) =>
 const headerGradient = LinearGradient(colors: [brand, brandDark], begin: Alignment.topLeft, end: Alignment.bottomRight);
 const imgGradient = LinearGradient(colors: [Color(0xFFFFC53D), Color(0xFFF9A825)], begin: Alignment.topLeft, end: Alignment.bottomRight);
 
-/// Number with thousands dots: 5000 -> 5.000
-String nf(num n) {
+String _group(num n, String sep) {
   final s = n.round().toString();
   final b = StringBuffer();
   for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    if (i > 0 && (s.length - i) % 3 == 0 && s[i - 1] != '-') b.write(sep);
     b.write(s[i]);
   }
   return b.toString();
 }
 
-String rp(num n) => 'IDR ${nf(n)}';
+/// Indonesia: 5.000, English: 5,000
+String nf(num n) => _group(n, isId ? '.' : ',');
 
-/// Short money format for tight spaces: 8851000 -> 'IDR 8.85M', 1200000000 -> 'IDR 1.2B'.
-/// Amounts under 1 million are shown in full.
+/// Selalu pakai titik, khusus invoice (formatnya tidak ikut bahasa).
+String nfId(num n) => _group(n, '.');
+
+String rp(num n) => '${isId ? 'Rp' : 'IDR'} ${nf(n)}';
+
+/// Format singkat: 8850000 -> 'Rp 8,85 jt' (id) atau 'IDR 8.85M' (en).
 String rpShort(num n) {
-  String t(double v) {
-    var s = v.toStringAsFixed(2);
-    if (s.contains('.')) s = s.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-    return s;
+  final units = isId ? const [' rb', ' jt', ' M', ' T'] : const ['K', 'M', 'B', 'T'];
+  if (n.abs() < 1000) return rp(n);
+  var v = n / 1000;
+  var u = 0;
+  // 999.999 dibulatkan jadi 1 jt, bukan 1000 rb
+  while (u < units.length - 1 && (v.abs() * 100).round() >= 100000) {
+    v /= 1000;
+    u++;
   }
-
-  final a = n.abs();
-  if (a >= 1e9) return 'IDR ${t(n / 1e9)}B';
-  if (a >= 1e6) return 'IDR ${t(n / 1e6)}M';
-  return rp(n);
+  var t = v.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  if (isId) t = t.replaceFirst('.', ',');
+  return '${isId ? 'Rp' : 'IDR'} $t${units[u]}';
 }
 
 /// Wording shown to customers.
@@ -74,7 +81,7 @@ const adminStatusLabel = {
   'rejected': 'Rejected',
 };
 
-String statusText(String s, {bool admin = false}) => (admin ? adminStatusLabel : statusLabel)[s] ?? s;
+String statusText(String s, {bool admin = false}) => (admin ? adminStatusLabel : statusLabel)[s]?.tr ?? s;
 
 Color statusColor(String s) => switch (s) {
       'approved' => const Color(0xFF2563EB),
@@ -135,14 +142,18 @@ num grandTotal(Map o) => itemsTotal(o) + (shippingFeeOf(o) ?? 0);
 /// True while a payment proof is waiting for the admin (a rejected proof does not count).
 bool hasProof(Map o) => o['payment_status'] == 'uploaded';
 
-String deliveryLabel(Map o) => isDelivery(o) ? 'Delivery by company fleet' : 'Pickup at PT Compotec';
+String deliveryLabel(Map o) => isDelivery(o) ? 'Delivery by company fleet'.tr : 'Pickup at PT Compotec'.tr;
 
 String profileAddress(Map? p) => p == null ? '' : '${p['address'] ?? ''}'.trim();
 
 /// A delivery address just needs to be filled in.
 bool hasDeliveryAddress(Map? p) => profileAddress(p).isNotEmpty;
 
-String fmtKm(num? v) => v == null ? '-' : '${(v * 10).round() / 10} km';
+String fmtKm(num? v) {
+  if (v == null) return '-';
+  final t = '${(v * 10).round() / 10}';
+  return '${isId ? t.replaceFirst('.', ',') : t} km';
+}
 
 // ================= PRODUK =================
 

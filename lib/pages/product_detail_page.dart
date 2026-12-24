@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -70,7 +71,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     cart.add(p, v, qty);
     if (!mounted) return;
     flyToCart(imgKey.currentContext ?? context, imageUrl: p.image);
-    toast(context, '${p.name}${p.hasVariants ? ' • ${v.name}' : ''} added to cart');
+    toast(context, '{p} added to cart'.trf({'p': '${p.name}${p.hasVariants ? ' • ${v.name}' : ''}'}));
   }
 
   /// "Order Now": go straight to checkout with just this product (the cart is not touched).
@@ -159,7 +160,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   // Pilihan jenis (mis. Wrapped / Unwrapped), masing-masing punya harga & minimal order
   Widget _variantPicker() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 18),
-        const Text('Choose type', style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
+        Text('Choose type'.tr, style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (var i = 0; i < p.variants.length; i++)
@@ -182,7 +183,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   Widget _qtyRow() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Text('Quantity', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text('Quantity'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(width: 14),
           Container(
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
@@ -216,7 +217,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ]),
         const SizedBox(height: 10),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Min. order ${nf(v.minOrder)} pcs', style: const TextStyle(color: muted, fontSize: 12.5)),
+          Text('Min. order {n} pcs'.trf({'n': nf(v.minOrder)}), style: const TextStyle(color: muted, fontSize: 12.5)),
           Text(rp(v.priceFor(qty) * qty), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ]),
       ]);
@@ -230,7 +231,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 foregroundColor: brand,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: canBuy ? _orderNow : null,
-            child: const Text('Order Now', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text('Order Now'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
         const SizedBox(width: 12),
@@ -239,7 +240,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(50), backgroundColor: brand, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: canBuy ? () => _add() : null,
-            child: const Text('+ Cart', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text('+ Cart'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
       ]);
@@ -259,7 +260,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 18),
-      const Text('Wholesale prices', style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
+      Text('Wholesale prices'.tr, style: TextStyle(fontWeight: FontWeight.w700, color: muted)),
       const SizedBox(height: 8),
       Container(
         clipBehavior: Clip.antiAlias,
@@ -268,8 +269,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           Container(
             color: navy,
             child: Row(children: [
-              cell('Quantity', bold: true, color: Colors.white),
-              cell('Price / pcs', bold: true, color: Colors.white),
+              cell('Quantity'.tr, bold: true, color: Colors.white),
+              cell('Price / pcs'.tr, bold: true, color: Colors.white),
             ]),
           ),
           for (var k = 0; k < t.length; k++)
@@ -301,10 +302,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           const SizedBox(height: 14),
           Wrap(spacing: 8, runSpacing: 8, children: [
             p.ready
-                ? _pill(Icons.check_circle_outline, p.stock == null ? 'In stock' : 'Stock ${nf(p.stock!)}', color: const Color(0xFF16A34A))
-                : _pill(Icons.remove_circle_outline, 'Out of stock', color: Colors.red),
-            _pill(Icons.scale_outlined, p.weight == null ? 'Weight -' : '${p.weight} g'),
-            _pill(Icons.shopping_bag_outlined, 'Min. order ${nf(v.minOrder)} pcs'),
+                ? _pill(Icons.check_circle_outline, p.stock == null ? 'In stock'.tr : 'Stock {n}'.trf({'n': nf(p.stock!)}), color: const Color(0xFF16A34A))
+                : _pill(Icons.remove_circle_outline, 'Out of stock'.tr, color: Colors.red),
+            _pill(Icons.scale_outlined, p.weight == null ? 'Weight -'.tr : '${p.weight} g'),
+            _pill(Icons.shopping_bag_outlined, 'Min. order {n} pcs'.trf({'n': nf(v.minOrder)})),
           ]),
           if (canBuy) ...[
             const SizedBox(height: 18),
@@ -312,16 +313,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             const SizedBox(height: 14),
             _qtyRow(),
           ] else if (p.ready)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 14),
-              child: Text('Stock is below the minimum order for this type.', style: TextStyle(color: Colors.red, fontSize: 13)),
+              child: Text('Stock is below the minimum order for this type.'.tr, style: TextStyle(color: Colors.red, fontSize: 13)),
             ),
           if (wide) ...[const SizedBox(height: 18), _actions()],
           if (p.desc != null && p.desc!.isNotEmpty) ...[
             const SizedBox(height: 20),
             const Divider(height: 1, color: line),
             const SizedBox(height: 16),
-            const Text('Description', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text('Description'.tr, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(p.desc!, style: const TextStyle(color: muted, height: 1.55)),
           ],

@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import '../skeleton.dart';
 import '../core.dart';
@@ -90,7 +91,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       );
 
   Widget _recent(List orders) {
-    if (orders.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('No orders yet', style: TextStyle(color: muted))));
+    if (orders.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('No orders yet'.tr, style: TextStyle(color: muted))));
     return Column(children: [
       for (var k = 0; k < orders.length && k < 5; k++) ...[
         if (k > 0) const Divider(height: 1, color: line),
@@ -118,7 +119,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _low(List low) {
-    if (low.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('All stock levels are fine', style: TextStyle(color: muted))));
+    if (low.isEmpty) return Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: Text('All stock levels are fine'.tr, style: TextStyle(color: muted))));
     return Column(children: [
       for (var k = 0; k < low.length; k++) ...[
         if (k > 0) const Divider(height: 1, color: line),
@@ -129,10 +130,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(low[k]['name'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
                 const SizedBox(height: 2),
-                Text('Min. order ${nf(low[k]['min'])} pcs', style: const TextStyle(color: muted, fontSize: 12)),
+                Text('Min. order {n} pcs'.trf({'n': nf(low[k]['min'])}), style: const TextStyle(color: muted, fontSize: 12)),
               ]),
             ),
-            Text(low[k]['stock'] == 0 ? 'Out' : '${nf(low[k]['stock'])} left',
+            Text(low[k]['stock'] == 0 ? 'Out'.tr : '{n} left'.trf({'n': nf(low[k]['stock'])}),
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: low[k]['stock'] == 0 ? Colors.red : const Color(0xFFEA580C))),
           ]),
         ),
@@ -142,7 +143,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Dashboard'), centerTitle: false, automaticallyImplyLeading: false),
+        appBar: AppBar(title: Text('Dashboard'.tr), centerTitle: false, automaticallyImplyLeading: false),
         body: FutureBuilder<Map<String, List>>(
           future: f,
           builder: (_, s) {
@@ -185,14 +186,14 @@ for (final p in prods) {
                     final cols = c.maxWidth >= 700 ? 4 : 2;
                     final cw = (c.maxWidth - 32 - 12 * (cols - 1)) / cols;
                     final wide = c.maxWidth >= 800;
-                    final recent = _panel('Latest orders', _recent(orders), action: 'View all', goTo: 1);
-                    final lowP = _panel('Low stock', _low(low.take(6).toList()), action: 'Add stock', goTo: 2);
+                    final recent = _panel('Latest orders'.tr, _recent(orders), action: 'View all'.tr, goTo: 1);
+                    final lowP = _panel('Low stock'.tr, _low(low.take(6).toList()), action: 'Add stock'.tr, goTo: 2);
                     return ListView(padding: const EdgeInsets.all(16), children: [
                       Wrap(spacing: 12, runSpacing: 12, children: [
-                        _stat(cw, Icons.pending_actions_outlined, 'Needs action', '$todo', 1, accent: todo > 0),
-                        _stat(cw, Icons.payments_outlined, 'Total sales', rpShort(revenue), 4),
-                        _stat(cw, Icons.inventory_2_outlined, 'Active products', '$active', 2),
-                        _stat(cw, Icons.people_outline, 'Customers', '$customers', 3),
+                        _stat(cw, Icons.pending_actions_outlined, 'Needs action'.tr, '$todo', 1, accent: todo > 0),
+                        _stat(cw, Icons.payments_outlined, 'Total sales'.tr, rpShort(revenue), 4),
+                        _stat(cw, Icons.inventory_2_outlined, 'Active products'.tr, '$active', 2),
+                        _stat(cw, Icons.people_outline, 'Customers'.tr, '$customers', 3),
                       ]),
                       const SizedBox(height: 16),
                       if (wide)

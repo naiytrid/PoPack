@@ -1,3 +1,4 @@
+import '../i18n.dart';
 import 'package:flutter/material.dart';
 import '../skeleton.dart';
 import 'package:flutter/services.dart';
@@ -80,7 +81,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     } on PostgrestException catch (e) {
       if (mounted) toast(context, e.message);
     } catch (e) {
-      if (mounted) toast(context, 'Failed: $e');
+      if (mounted) toast(context, 'Failed: {e}'.trf({'e': e}));
     } finally {
       if (mounted) setState(() => busy = false);
       _reload();
@@ -94,26 +95,26 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     final delivery = isDelivery(o);
     final fee = _fee;
     if (delivery && fee == null) {
-      toast(context, 'Enter the shipping fee first (use 0 for free shipping)');
+      toast(context, 'Enter the shipping fee first (use 0 for free shipping)'.tr);
       return;
     }
     final total = itemsTotal(o) + (delivery ? fee! : 0);
     final ok = await confirmAction(
       context,
-      title: 'Approve this order?',
+      title: 'Approve this order?'.tr,
       message: delivery
-          ? 'Shipping fee ${rp(fee!)}. The customer will pay ${rp(total)} (products + shipping). The shipping fee cannot be changed after approval.'
-          : 'Pickup order. The customer will pay ${rp(total)}.',
-      confirmText: 'Approve',
+          ? 'Shipping fee {fee}. The customer will pay {total} (products + shipping). The shipping fee cannot be changed after approval.'.trf({'fee': rp(fee!), 'total': rp(total)})
+          : 'Pickup order. The customer will pay {total}.'.trf({'total': rp(total)}),
+      confirmText: 'Approve'.tr,
     );
     if (!ok || !mounted) return;
-    await _run(() async => await sb.rpc('admin_approve_order', params: {'oid': o['id'], 'fee': delivery ? fee : 0, 'distance': delivery ? (estKm ?? o['distance_km']) : null}), done: 'Order approved');
+    await _run(() async => await sb.rpc('admin_approve_order', params: {'oid': o['id'], 'fee': delivery ? fee : 0, 'distance': delivery ? (estKm ?? o['distance_km']) : null}), done: 'Order approved'.tr);
   }
 
   Future<void> _cancelWithReason(Map o) async {
-    final reason = await askReason(context, title: 'Cancel this order?', hint: 'Reason (the customer will see this)', confirmText: 'Cancel order');
+    final reason = await askReason(context, title: 'Cancel this order?'.tr, hint: 'Reason (the customer will see this)'.tr, confirmText: 'Cancel order'.tr);
     if (reason == null || !mounted) return;
-    await _run(() async => await sb.rpc('admin_cancel_order', params: {'oid': o['id'], 'reason': reason}), done: 'Order cancelled');
+    await _run(() async => await sb.rpc('admin_cancel_order', params: {'oid': o['id'], 'reason': reason}), done: 'Order cancelled'.tr);
   }
 
   Future<void> _rejectProof(Map o) async {
@@ -121,14 +122,14 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     final reason = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Reject payment proof'),
-        content: TextField(controller: c, autofocus: true, maxLines: 3, decoration: const InputDecoration(hintText: 'Reason (the customer will see this)')),
+        title: Text('Reject payment proof'.tr),
+        content: TextField(controller: c, autofocus: true, maxLines: 3, decoration: InputDecoration(hintText: 'Reason (the customer will see this)'.tr)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text('Cancel'.tr)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () => Navigator.pop(d, c.text.trim()),
-            child: const Text('Reject'),
+            child: Text('Reject'.tr),
           ),
         ],
       ),
@@ -136,10 +137,10 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     c.dispose();
     if (reason == null || !mounted) return;
     if (reason.isEmpty) {
-      toast(context, 'A reason is required');
+      toast(context, 'A reason is required'.tr);
       return;
     }
-    await _run(() async => await sb.rpc('admin_reject_payment', params: {'oid': o['id'], 'reason': reason}), done: 'Proof rejected');
+    await _run(() async => await sb.rpc('admin_reject_payment', params: {'oid': o['id'], 'reason': reason}), done: 'Proof rejected'.tr);
   }
 
   Future<void> _invoice(Map o, {required bool print}) async {
@@ -186,7 +187,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
   Widget _banner(Map o) {
     final s = '${o['status']}';
     final c = statusColor(s);
-    final label = (s == 'approved' && hasProof(o)) ? 'Payment proof received' : statusText(s, admin: true);
+    final label = (s == 'approved' && hasProof(o)) ? 'Payment proof received'.tr : statusText(s, admin: true);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
       padding: const EdgeInsets.all(16),
@@ -208,11 +209,11 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
   Widget _customer(Map o) {
     final who = (o['profiles'] as Map?) ?? const {};
     return _card(
-      'Customer',
+      'Customer'.tr,
       Column(children: [
-        _kv('Name', '${o['ship_name'] ?? who['full_name'] ?? ''}'),
-        _kv('Company', '${who['company'] ?? ''}'),
-        _kv('Phone', '${o['ship_phone'] ?? who['phone'] ?? ''}'),
+        _kv('Name'.tr, '${o['ship_name'] ?? who['full_name'] ?? ''}'),
+        _kv('Company'.tr, '${who['company'] ?? ''}'),
+        _kv('Phone'.tr, '${o['ship_phone'] ?? who['phone'] ?? ''}'),
       ]),
     );
   }
@@ -221,7 +222,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     final delivery = isDelivery(o);
     final km = (o['distance_km'] as num?) ?? estKm;
     return _card(
-      'Receiving method',
+      'Receiving method'.tr,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(delivery ? Icons.local_shipping_outlined : Icons.store_mall_directory_outlined, size: 20, color: navy),
@@ -230,9 +231,9 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
         ]),
         const SizedBox(height: 8),
         if (!delivery)
-          const Text('The customer picks the order up at $companyAddress', style: TextStyle(color: muted, fontSize: 13, height: 1.4))
+          Text('The customer picks the order up at {a}'.trf({'a': companyAddress}), style: TextStyle(color: muted, fontSize: 13, height: 1.4))
         else ...[
-          _kv('Deliver to', '${o['ship_address'] ?? ''}'),
+          _kv('Deliver to'.tr, '${o['ship_address'] ?? ''}'),
           Container(
             margin: const EdgeInsets.only(top: 4),
             padding: const EdgeInsets.all(12),
@@ -242,12 +243,12 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(estLoading ? 'Calculating distance...' : (km == null ? 'Distance estimate unavailable' : 'Estimated distance: ${fmtKm(km)}'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  Text(estLoading ? 'Calculating distance...'.tr : (km == null ? 'Distance estimate unavailable'.tr : 'Estimated distance: {d}'.trf({'d': fmtKm(km)})), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                   const SizedBox(height: 2),
                   Text(
                     km == null
-                        ? 'The address could not be located automatically. Decide the shipping fee manually.'
-                        : 'From PT Compotec International (Kedung Halang, Bogor). This is only an estimate to help you decide, the shipping fee is entered manually.',
+                        ? 'The address could not be located automatically. Decide the shipping fee manually.'.tr
+                        : 'From PT Compotec International (Kedung Halang, Bogor). This is only an estimate to help you decide, the shipping fee is entered manually.'.tr,
                     style: const TextStyle(color: muted, fontSize: 12.5, height: 1.4),
                   ),
                 ]),
@@ -265,7 +266,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     final editing = isDelivery(o) && o['status'] == 'pending';
     final preview = itemsTotal(o) + (editing ? (_fee ?? 0) : (fee ?? 0));
     return _card(
-      'Ordered products',
+      'Ordered products'.tr,
       Column(children: [
         for (var k = 0; k < items.length; k++) ...[
           if (k > 0) const Divider(height: 20, color: line),
@@ -282,22 +283,22 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
         ],
         const Divider(height: 24, color: line),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Products', style: TextStyle(color: muted)),
+          Text('Products'.tr, style: TextStyle(color: muted)),
           Text(rp(itemsTotal(o)), style: const TextStyle(fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Shipping', style: TextStyle(color: muted)),
+          Text('Shipping'.tr, style: TextStyle(color: muted)),
           Text(
             !isDelivery(o)
-                ? 'Free (pickup)'
-                : (editing ? (_fee == null ? 'Not set yet' : rp(_fee!)) : rp(fee ?? 0)),
+                ? 'Free (pickup)'.tr
+                : (editing ? (_fee == null ? 'Not set yet'.tr : rp(_fee!)) : rp(fee ?? 0)),
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ]),
         const Divider(height: 24, color: line),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Total to pay', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text('Total to pay'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
           Text(rp(preview), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: brand)),
         ]),
       ]),
@@ -307,10 +308,10 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
   Widget _shippingFee(Map o) {
     if (!isDelivery(o) || o['status'] != 'pending') return const SizedBox.shrink();
     return _card(
-      'Shipping fee',
+      'Shipping fee'.tr,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text(
-          'Calculate the shipping fee yourself and enter it below. The customer will see the total including shipping and transfer exactly that amount.',
+        Text(
+          'Calculate the shipping fee yourself and enter it below. The customer will see the total including shipping and transfer exactly that amount.'.tr,
           style: TextStyle(color: muted, fontSize: 13, height: 1.4),
         ),
         const SizedBox(height: 12),
@@ -320,9 +321,9 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: 'Shipping fee',
-            prefixText: 'IDR ',
-            helperText: 'Enter 0 for free shipping',
+            labelText: 'Shipping fee'.tr,
+            prefixText: (isId ? 'Rp ' : 'IDR '),
+            helperText: 'Enter 0 for free shipping'.tr,
             filled: true,
             fillColor: Colors.white,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -336,11 +337,11 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
   Widget _payment(Map o) {
     if (!hasProof(o)) return const SizedBox.shrink();
     return _card(
-      'Payment proof',
+      'Payment proof'.tr,
       Row(children: [
-        const Expanded(child: Text('The customer uploaded a payment proof. Check that the amount matches the total to pay.', style: TextStyle(color: muted, fontSize: 13, height: 1.4))),
+        Expanded(child: Text('The customer uploaded a payment proof. Check that the amount matches the total to pay.'.tr, style: TextStyle(color: muted, fontSize: 13, height: 1.4))),
         const SizedBox(width: 10),
-        OutlinedButton(onPressed: () => showProofDialog(context, '${o['payment_proof_path']}'), child: const Text('View proof')),
+        OutlinedButton(onPressed: () => showProofDialog(context, '${o['payment_proof_path']}'), child: Text('View proof'.tr)),
       ]),
     );
   }
@@ -348,14 +349,14 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
   Widget _invoiceCard(Map o) {
     if (!canInvoice('${o['status']}')) return const SizedBox.shrink();
     return _card(
-      'Invoice',
+      'Invoice'.tr,
       Row(children: [
         Expanded(
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), foregroundColor: brand, side: const BorderSide(color: brand)),
             onPressed: invoiceBusy ? null : () => _invoice(o, print: true),
             icon: const Icon(Icons.print_outlined, size: 18),
-            label: const Text('Print'),
+            label: Text('Print'.tr),
           ),
         ),
         const SizedBox(width: 10),
@@ -364,7 +365,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44), backgroundColor: brand),
             onPressed: invoiceBusy ? null : () => _invoice(o, print: false),
             icon: const Icon(Icons.download_outlined, size: 18),
-            label: const Text('Download'),
+            label: Text('Download'.tr),
           ),
         ),
       ]),
@@ -387,17 +388,17 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
     final List<Widget> side = [];
     switch ('${o['status']}') {
       case 'pending':
-        main = big('Approve order', () => _approve(o));
-        side.add(small('Reject', () => _setStatus(o, 'rejected', done: 'Order rejected'), Colors.red));
+        main = big('Approve order'.tr, () => _approve(o));
+        side.add(small('Reject'.tr, () => _setStatus(o, 'rejected', done: 'Order rejected'.tr), Colors.red));
       case 'approved':
-        main = big('Confirm & Process', hasProof(o) ? () => _setStatus(o, 'processing', done: 'Order is now processing') : null);
-        if (hasProof(o)) side.add(small('Reject proof', () => _rejectProof(o), const Color(0xFFEA580C)));
-        side.add(small('Cancel order', () => _cancelWithReason(o), Colors.red));
+        main = big('Confirm & Process'.tr, hasProof(o) ? () => _setStatus(o, 'processing', done: 'Order is now processing'.tr) : null);
+        if (hasProof(o)) side.add(small('Reject proof'.tr, () => _rejectProof(o), const Color(0xFFEA580C)));
+        side.add(small('Cancel order'.tr, () => _cancelWithReason(o), Colors.red));
       case 'processing':
-        main = big('Mark as completed', () => _setStatus(o, 'completed', done: 'Order completed'));
+        main = big('Mark as completed'.tr, () => _setStatus(o, 'completed', done: 'Order completed'.tr));
       case 'cancel_requested':
-        main = big('Approve cancel', () => _setStatus(o, 'cancelled', done: 'Order cancelled'), color: Colors.red);
-        side.add(small('Reject cancel', () => _setStatus(o, 'reject_cancel', done: 'Cancellation rejected'), navy));
+        main = big('Approve cancel'.tr, () => _setStatus(o, 'cancelled', done: 'Order cancelled'.tr), color: Colors.red);
+        side.add(small('Reject cancel'.tr, () => _setStatus(o, 'reject_cancel', done: 'Cancellation rejected'.tr), navy));
       default:
         return null;
     }
@@ -427,9 +428,9 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
         builder: (_, s) {
           final o = s.data;
           return Scaffold(
-            appBar: AppBar(title: const Text('Order Details'), centerTitle: false),
+            appBar: AppBar(title: Text('Order Details'.tr), centerTitle: false),
             body: s.hasError
-                ? Center(child: Text('Failed to load: ${s.error}'))
+                ? Center(child: Text('Failed to load: {e}'.trf({'e': s.error})))
                 : o == null
                     ? const DetailSkeleton()
                     : Align(
@@ -439,7 +440,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
                           child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
                             _banner(o),
                             if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (o['status'] == 'cancel_requested' || o['status'] == 'cancelled'))
-                              _card('Cancellation reason', Text('${o['cancel_reason']}', style: const TextStyle(height: 1.4, fontSize: 13.5))),
+                              _card('Cancellation reason'.tr, Text(reasonText('${o['cancel_reason']}'), style: const TextStyle(height: 1.4, fontSize: 13.5))),
                             _customer(o),
                             _receiving(o),
                             _shippingFee(o),

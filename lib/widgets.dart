@@ -1,3 +1,4 @@
+import 'i18n.dart';
 import 'package:flutter/material.dart';
 import 'core.dart';
 import 'pages/auth_page.dart';
@@ -51,7 +52,7 @@ class AppHeader extends StatelessWidget {
               padding: EdgeInsets.only(left: showBack ? 4 : (wide ? 24 : 16), right: 12),
               child: Row(children: [
                 if (showBack) ...[
-                  IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back', onPressed: () => Navigator.maybePop(context)),
+                  IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Back'.tr, onPressed: () => Navigator.maybePop(context)),
                   const SizedBox(width: 4),
                 ],
                 Image.asset('assets/images/logo.png', height: 36),
@@ -62,7 +63,7 @@ class AppHeader extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: const Color(0x141F3A8A), borderRadius: BorderRadius.circular(20)),
-                    child: const Text('Admin', style: TextStyle(color: navy, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    child: Text('Admin'.tr, style: TextStyle(color: navy, fontSize: 11.5, fontWeight: FontWeight.w700)),
                   ),
                 ],
                 const Spacer(),
@@ -72,7 +73,7 @@ class AppHeader extends StatelessWidget {
                     if (sb.auth.currentUser == null || !isAdmin) return const SizedBox.shrink();
                     final n = notifs.unread;
                     return IconButton(
-                      tooltip: 'Notifications',
+                      tooltip: 'Notifications'.tr,
                       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsPage())),
                       icon: Badge(
                         isLabelVisible: n > 0,
@@ -86,7 +87,7 @@ class AppHeader extends StatelessWidget {
                   ListenableBuilder(
                     listenable: cart,
                     builder: (_, __) => IconButton(
-                      tooltip: 'Cart',
+                      tooltip: 'Cart'.tr,
                       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage())),
                       icon: CartTarget(                               
                         child: Badge(
@@ -123,7 +124,7 @@ class SearchBox extends StatelessWidget {
           textInputAction: TextInputAction.search,
           textAlignVertical: TextAlignVertical.center,
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: hint.tr,
             hintStyle: const TextStyle(color: muted, fontSize: 14),
             prefixIcon: const Icon(Icons.search, size: 22, color: muted),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -234,7 +235,7 @@ class ProductCard extends StatelessWidget {
     cart.add(p, v);
     if (!c.mounted) return;
     flyToCart(c, imageUrl: p.image); // bola terbang ke keranjang
-    toast(c, '${p.name} added to cart');
+    toast(c, '{p} added to cart'.trf({'p': p.name}));
   }
 
   @override
@@ -261,14 +262,14 @@ class ProductCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: const Color(0xFFEA580C), borderRadius: BorderRadius.circular(20)),
-                      child: Text('${p.stock} left', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                      child: Text('{n} left'.trf({'n': p.stock}), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 if (!p.ready)
                   Container(
                     color: const Color(0x80000000),
                     alignment: Alignment.center,
-                    child: const Text('Out of Stock', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                    child: Text('Out of Stock'.tr, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
                 Positioned(top: 6, right: 6, child: FavButton(p, size: 17)),
               ]),
@@ -325,7 +326,7 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = statusColor(status);
-    final text = (admin && status == 'approved' && proofUploaded) ? 'Payment proof received' : statusText(status, admin: admin);
+    final text = (admin && status == 'approved' && proofUploaded) ? 'Payment proof received'.tr : statusText(status, admin: admin);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: c.withAlpha(30), borderRadius: BorderRadius.circular(20)),
@@ -387,7 +388,7 @@ class OrderCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Order #$code', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                Text('Order #{c}'.trf({'c': code}), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(DateTime.parse(o['created_at']).toLocal().toString().substring(0, 16), style: const TextStyle(color: muted, fontSize: 12.5)),
               ]),
@@ -421,7 +422,7 @@ class OrderCard extends StatelessWidget {
         if ('${o['cancel_reason'] ?? ''}'.isNotEmpty && (s == 'cancel_requested' || s == 'cancelled'))
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Text('Reason: ${o['cancel_reason']}', style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
+            child: Text('Reason: {r}'.trf({'r': reasonText('${o['cancel_reason']}')}), style: const TextStyle(color: muted, fontSize: 12.5, height: 1.35)),
           ),
         // ===============================
         const Divider(height: 1, color: line),
@@ -449,7 +450,7 @@ class OrderCard extends StatelessWidget {
           color: bg,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(shippingPending(o) ? 'Subtotal (shipping pending)' : 'Total (${items.length} product(s))', style: const TextStyle(color: muted, fontSize: 13)),
+            Text(shippingPending(o) ? 'Subtotal (shipping pending)'.tr : 'Total ({n} product(s))'.trf({'n': items.length}), style: const TextStyle(color: muted, fontSize: 13)),
             Text(rp(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: ink)),
           ]),
         ),
@@ -482,8 +483,8 @@ class _PaymentNote extends StatelessWidget {
     final String? path = o['payment_proof_path'] as String?;
     final has = hasProof(o) && path != null && path.isNotEmpty;
     final text = admin
-        ? (has ? 'Payment proof uploaded. Verify it, then confirm & process.' : 'Waiting for the customer to upload the payment proof.')
-        : (has ? 'Proof sent, waiting for admin confirmation.' : 'Order approved. Please pay, then upload your payment proof.');
+        ? (has ? 'Payment proof uploaded. Verify it, then confirm & process.'.tr : 'Waiting for the customer to upload the payment proof.'.tr)
+        : (has ? 'Proof sent, waiting for admin confirmation.'.tr : 'Order approved. Please pay, then upload your payment proof.'.tr);
     final color = has ? navy : const Color(0xFFEA580C);
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 10, 14, 4),
@@ -496,7 +497,7 @@ class _PaymentNote extends StatelessWidget {
         if (has)
           TextButton(
             onPressed: () => showProofDialog(context, path),
-            child: const Text('View proof', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text('View proof'.tr, style: TextStyle(fontWeight: FontWeight.w700)),
           ),
       ]),
     );
