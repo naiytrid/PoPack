@@ -4,7 +4,6 @@ import '../core.dart';
 import '../widgets.dart';
 import 'home_page.dart';
 import 'product_page.dart';
-import 'cart_page.dart';
 import 'account_page.dart';
 import 'admin_dashboard.dart';
 import 'admin_page.dart';

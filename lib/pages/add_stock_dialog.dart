@@ -52,4 +52,4 @@ class _AddStockDialogState extends State<AddStockDialog> {
       ],
     );
   }
-}
+}

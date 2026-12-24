@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../skeleton.dart';
 import '../core.dart';
 import '../widgets.dart';
 
@@ -188,7 +189,7 @@ class _ProductPageState extends State<ProductPage> {
                     future: fut,
                     builder: (_, s) {
                       if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
-                      if (!s.hasData) return const Center(child: CircularProgressIndicator());
+                      if (!s.hasData) return const ProductGridSkeleton();
                       final list = _apply(s.data!);
                       return FutureBuilder<List>(
                         future: cats,

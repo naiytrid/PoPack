@@ -219,15 +219,48 @@ class FxNavItem {
   const FxNavItem(this.icon, this.selIcon, this.label);
 }
 
-class FxBottomNav extends StatelessWidget {
+/// Bottom navigation. Tap a tab, or press and slide your finger along the bar:
+/// the highlight follows the finger and the tab under it is selected on release.
+class FxBottomNav extends StatefulWidget {
   final int index;
   final ValueChanged<int> onTap;
   final List<FxNavItem> items;
   const FxBottomNav({super.key, required this.index, required this.onTap, required this.items});
 
   @override
+  State<FxBottomNav> createState() => _FxBottomNavState();
+}
+
+class _FxBottomNavState extends State<FxBottomNav> {
+  double? _dragX; // finger position while dragging (null = not dragging)
+  int? _hover; // tab under the finger while dragging
+
+  int _tabAt(double x, double w) => (x / w).floor().clamp(0, widget.items.length - 1);
+
+  void _update(double x, double w) {
+    final h = _tabAt(x, w);
+    if (h != _hover) HapticFeedback.selectionClick();
+    setState(() {
+      _dragX = x.clamp(0, w * widget.items.length).toDouble();
+      _hover = h;
+    });
+  }
+
+  void _end() {
+    final h = _hover;
+    setState(() {
+      _dragX = null;
+      _hover = null;
+    });
+    if (h != null && h != widget.index) widget.onTap(h);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
     final alwaysLabel = items.length <= 4;
+    final dragging = _dragX != null;
+    final active = _hover ?? widget.index;
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -240,42 +273,53 @@ class FxBottomNav extends StatelessWidget {
           height: 66,
           child: LayoutBuilder(builder: (_, c) {
             final w = c.maxWidth / items.length;
-            return Stack(children: [
-              // pil yang meluncur ke tab terpilih
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutBack,
-                left: index * w + 8,
-                top: 7,
-                width: w - 16,
-                height: 52,
-                child: Container(decoration: BoxDecoration(color: const Color(0x1AE53935), borderRadius: BorderRadius.circular(22))),
-              ),
-              // garis kecil di atas
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutBack,
-                left: index * w + w / 2 - 14,
-                top: 0,
-                width: 28,
-                height: 3,
-                child: Container(decoration: BoxDecoration(color: brand, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)))),
-              ),
-              Row(children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    child: _NavTile(
-                      item: items[i],
-                      sel: i == index,
-                      showLabel: alwaysLabel,
-                      onTap: () {
-                        if (i != index) HapticFeedback.selectionClick();
-                        onTap(i);
-                      },
+            // while dragging the pill sticks to the finger; otherwise it slides to the selected tab
+            final pillLeft = dragging ? (_dragX! - (w - 16) / 2).clamp(8.0, c.maxWidth - w + 8).toDouble() : widget.index * w + 8;
+            final lineLeft = dragging ? pillLeft + (w - 16) / 2 - 14 : widget.index * w + w / 2 - 14;
+            final dur = dragging ? Duration.zero : const Duration(milliseconds: 420);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: (d) => _update(d.localPosition.dx, w),
+              onHorizontalDragUpdate: (d) => _update(d.localPosition.dx, w),
+              onHorizontalDragEnd: (_) => _end(),
+              onHorizontalDragCancel: _end,
+              child: Stack(children: [
+                // pill that follows the finger / slides to the selected tab
+                AnimatedPositioned(
+                  duration: dur,
+                  curve: Curves.easeOutBack,
+                  left: pillLeft,
+                  top: 7,
+                  width: w - 16,
+                  height: 52,
+                  child: Container(decoration: BoxDecoration(color: const Color(0x1AE53935), borderRadius: BorderRadius.circular(22))),
+                ),
+                // small bar on top
+                AnimatedPositioned(
+                  duration: dur,
+                  curve: Curves.easeOutBack,
+                  left: lineLeft,
+                  top: 0,
+                  width: 28,
+                  height: 3,
+                  child: Container(decoration: BoxDecoration(color: brand, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)))),
+                ),
+                Row(children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _NavTile(
+                        item: items[i],
+                        sel: i == active,
+                        showLabel: alwaysLabel,
+                        onTap: () {
+                          if (i != widget.index) HapticFeedback.selectionClick();
+                          widget.onTap(i);
+                        },
+                      ),
                     ),
-                  ),
+                ]),
               ]),
-            ]);
+            );
           }),
         ),
       ),

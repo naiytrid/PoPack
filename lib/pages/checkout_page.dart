@@ -160,14 +160,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (method == 'pickup') {
       return _card(
         'Pickup location',
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.store_mall_directory_outlined, size: 20, color: navy),
-          const SizedBox(width: 10),
+        const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.store_mall_directory_outlined, size: 20, color: navy),
+          SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text(companyName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-              const SizedBox(height: 2),
-              Text(companyAddress, style: const TextStyle(color: muted, fontSize: 12.5, height: 1.4)),
+              Text(companyName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+              SizedBox(height: 2),
+              Text(companyAddress, style: TextStyle(color: muted, fontSize: 12.5, height: 1.4)),
             ]),
           ),
         ]),

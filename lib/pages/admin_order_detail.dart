@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
@@ -229,7 +230,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
         ]),
         const SizedBox(height: 8),
         if (!delivery)
-          Text('The customer picks the order up at $companyAddress', style: const TextStyle(color: muted, fontSize: 13, height: 1.4))
+          const Text('The customer picks the order up at $companyAddress', style: TextStyle(color: muted, fontSize: 13, height: 1.4))
         else ...[
           _kv('Deliver to', '${o['ship_address'] ?? ''}'),
           Container(
@@ -430,7 +431,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage> {
             body: s.hasError
                 ? Center(child: Text('Failed to load: ${s.error}'))
                 : o == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const DetailSkeleton()
                     : Align(
                         alignment: Alignment.topCenter,
                         child: ConstrainedBox(

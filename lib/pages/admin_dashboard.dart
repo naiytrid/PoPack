@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../skeleton.dart';
 import '../core.dart';
 import '../widgets.dart';
 import 'home_shell.dart';
@@ -146,7 +147,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           future: f,
           builder: (_, s) {
             if (s.hasError) return Center(child: Text('${s.error}'));
-            if (!s.hasData) return const Center(child: CircularProgressIndicator());
+            if (!s.hasData) return const DashboardSkeleton();
             final orders = s.data!['orders']!, prods = s.data!['products']!, users = s.data!['users']!;
             final todo = orders.where((o) => const ['pending', 'approved', 'cancel_requested'].contains(o['status'])).length;
             num revenue = 0;
@@ -209,4 +210,4 @@ for (final p in prods) {
           },
         ),
       );
-}
+}

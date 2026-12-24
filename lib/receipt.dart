@@ -229,4 +229,4 @@ Future<void> printReceipt(BuildContext context, Map o) async {
   } catch (e) {
     if (context.mounted) toast(context, 'Could not print: $e');
   }
-}
+}

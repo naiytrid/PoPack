@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../skeleton.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
 import '../widgets.dart';
@@ -127,7 +128,7 @@ class _AdminPageState extends State<AdminPage> {
         future: data,
         builder: (_, s) {
           if (s.hasError) return Center(child: Text('${s.error}'));
-          if (!s.hasData) return const Center(child: CircularProgressIndicator());
+          if (!s.hasData) return const CardListSkeleton();
           return RefreshIndicator(
             onRefresh: () async {
               _reload();

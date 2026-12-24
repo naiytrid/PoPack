@@ -88,4 +88,4 @@ Future<void> showProofDialog(BuildContext context, String path) async {
       ),
     ),
   );
-}
+}

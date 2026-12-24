@@ -71,12 +71,11 @@ Future<Uint8List> buildInvoice(Map o) async {
 
   const navyC = PdfColor.fromInt(0xFF1F3A5F);
   const grey = PdfColor.fromInt(0xFF555B66);
-  const zebra = PdfColor.fromInt(0xFFF2F2F2);
   const border = PdfColor.fromInt(0xFFB8BCC4);
-  final base = pw.TextStyle(fontSize: 9.5, color: PdfColors.grey900);
-  final bold = pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900);
-  final label = pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: navyC);
-  final head = pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: grey);
+  const base = pw.TextStyle(fontSize: 9.5, color: PdfColors.grey900);
+  const bold = pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900);
+  const label = pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: navyC);
+  const head = pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: grey);
 
   pw.Widget meta(String k, String val) => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 5),
@@ -105,7 +104,7 @@ Future<Uint8List> buildInvoice(Map o) async {
   pw.Widget pay(String k, String val) => pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 3),
         child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          pw.SizedBox(width: 90, child: pw.Text(k, style: pw.TextStyle(fontSize: 9, color: grey))),
+          pw.SizedBox(width: 90, child: pw.Text(k, style: const pw.TextStyle(fontSize: 9, color: grey))),
           pw.Text(': ', style: base),
           pw.Expanded(child: pw.Text(val, style: base)),
         ]),
@@ -126,7 +125,7 @@ Future<Uint8List> buildInvoice(Map o) async {
         // ---- title (no letterhead) ----
         pw.Align(
           alignment: pw.Alignment.centerRight,
-          child: pw.Text('INVOICE', style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: grey, decoration: pw.TextDecoration.underline)),
+          child: pw.Text('INVOICE', style: const pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold, color: grey, decoration: pw.TextDecoration.underline)),
         ),
         pw.SizedBox(height: 22),
 
@@ -138,7 +137,7 @@ Future<Uint8List> buildInvoice(Map o) async {
                 width: 190,
                 padding: const pw.EdgeInsets.only(bottom: 3),
                 decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: border, width: 0.8))),
-                child: pw.Text('BILL TO', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: navyC)),
+                child: pw.Text('BILL TO', style: const pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: navyC)),
               ),
               pw.SizedBox(height: 8),
               pw.Text(billName, style: base),
@@ -228,7 +227,7 @@ Future<Uint8List> buildInvoice(Map o) async {
                 child: pw.Text('Payment Instructions', style: bold),
               ),
               pw.SizedBox(height: 4),
-              pw.Text('Please make the payment via bank transfer to the following account:', style: pw.TextStyle(fontSize: 9, color: grey)),
+              pw.Text('Please make the payment via bank transfer to the following account:', style: const pw.TextStyle(fontSize: 9, color: grey)),
               pw.SizedBox(height: 6),
               pay('Beneficiary Name', v(bankBeneficiary)),
               pay('Bank Name', v(bankName)),
@@ -244,7 +243,7 @@ Future<Uint8List> buildInvoice(Map o) async {
               pw.Text('Your Faithfully', style: base),
               pw.SizedBox(height: 64),
               if (invoiceSignerName.isNotEmpty)
-                pw.Text(invoiceSignerName, style: pw.TextStyle(fontSize: 9.5, decoration: pw.TextDecoration.underline))
+                pw.Text(invoiceSignerName, style: const pw.TextStyle(fontSize: 9.5, decoration: pw.TextDecoration.underline))
               else
                 pw.Container(width: 140, height: 0.8, color: PdfColors.grey800),
               if (invoiceSignerTitle.isNotEmpty) pw.Text(invoiceSignerTitle, style: base),

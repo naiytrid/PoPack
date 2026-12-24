@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import '../core.dart';
 import '../widgets.dart';
 import 'auth_page.dart';
-import 'home_shell.dart';
 import '../fx.dart';
 import 'checkout_page.dart';
 

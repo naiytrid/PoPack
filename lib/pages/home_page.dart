@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../skeleton.dart';
 import 'package:flutter/material.dart';
 import '../core.dart';
 import '../widgets.dart';
@@ -110,7 +111,7 @@ class _HomePageState extends State<HomePage> {
         future: prods,
         builder: (_, s) {
           if (s.hasError) return SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.all(24), child: Center(child: Text('Failed to load: ${s.error}'))));
-          if (!s.hasData) return const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())));
+          if (!s.hasData) return const SliverToBoxAdapter(child: ProductGridSkeleton(shrink: true));
           final all = s.data!;
           final list = _searching ? favFirst(all.where((p) => matchProduct(p, q)).toList()) : favFirst(all).take(30).toList();
           if (list.isEmpty) {
@@ -271,4 +272,4 @@ class _BannersState extends State<_Banners> {
           ]),
         );
       });
-}
+}

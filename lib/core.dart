@@ -598,4 +598,4 @@ class Notifs extends ChangeNotifier {
   }
 }
 
-final notifs = Notifs();
+final notifs = Notifs();

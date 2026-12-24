@@ -1,11 +1,9 @@
 import 'dart:async';
+import '../skeleton.dart';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core.dart';
-import '../widgets.dart';
 import 'auth_page.dart';
 import 'edit_profile_page.dart';
-import '../payment.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -70,7 +68,7 @@ class _AccountPageState extends State<AccountPage> {
         future: _load(),
         builder: (_, s) {
           if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
-          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (s.connectionState != ConnectionState.done) return const AccountSkeleton();
           final p = s.data;
           final isAdmin = p?['role'] == 'admin';
           final nama = _s(p?['full_name']);
@@ -197,4 +195,4 @@ class _AccountPageState extends State<AccountPage> {
           Expanded(child: Text(v, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5))),
         ]),
       );
-}
+}

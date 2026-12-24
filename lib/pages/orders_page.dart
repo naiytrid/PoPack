@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
@@ -372,7 +373,7 @@ class _OrdersPageState extends State<OrdersPage> {
               future: fut,
               builder: (_, s) {
                 if (s.hasError) return Center(child: Text('Failed to load: ${s.error}'));
-                if (!s.hasData) return const Center(child: CircularProgressIndicator());
+                if (!s.hasData) return const CardListSkeleton();
                 final all = s.data!;
                 final rows = all.where((o) => _match(flt, o['status'])).toList();
                 int cnt(String f) => all.where((o) => _match(f, o['status'])).length;
@@ -912,7 +913,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             body: s.hasError
                 ? Center(child: Text('Failed to load: ${s.error}'))
                 : o == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const DetailSkeleton()
                     : Align(
                         alignment: Alignment.topCenter,
                         child: ConstrainedBox(
@@ -946,7 +947,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: () async {
-                          await cancelOrder(context, o!);
+                          await cancelOrder(context, o);
                           _reload();
                         },
                         child: const Text('Request Cancellation', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -957,4 +958,4 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
           );
         },
       );
-}
+}

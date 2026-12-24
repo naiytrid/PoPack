@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core.dart';
 import 'pages/auth_page.dart';
-import 'pages/home_shell.dart';
 import 'pages/product_detail_page.dart';
 import 'pages/notifications_page.dart';
 import 'fx.dart';
@@ -502,4 +501,4 @@ class _PaymentNote extends StatelessWidget {
       ]),
     );
   }
-}
+}
